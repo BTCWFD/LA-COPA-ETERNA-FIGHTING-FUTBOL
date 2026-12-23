@@ -2032,18 +2032,23 @@
   const t6WebglHud = document.getElementById('t6-webgl-hud');
   const t6Btn3dMode = document.getElementById('t6-btn-3d-mode');
   const t6WebGLReady = Boolean(t6WebglCanvas && window.SAFWglArena && window.SAFWglArena.init(t6WebglCanvas));
+  let t6RenderMode = t6WebGLReady ? 'HYBRID_HD' : 'CLASSIC_2D'; // 'HYBRID_HD' | 'FULL_3D' | 'CLASSIC_2D'
   let t6Arena3DEnabled = t6WebGLReady;
 
   function syncT63DButtonUI() {
+    t6Arena3DEnabled = t6WebGLReady && t6RenderMode !== 'CLASSIC_2D';
     if (t6Btn3dMode) {
       if (!t6WebGLReady) {
-        t6Btn3dMode.textContent = '🎨 Motor: 2D Respaldo (Sin GPU WebGL2)';
+        t6Btn3dMode.textContent = '🎨 Motor: 2D HD (Sprites Acción)';
         t6Btn3dMode.className = 'btn btn-cyan btn-sm';
-      } else if (t6Arena3DEnabled) {
-        t6Btn3dMode.textContent = '🧊 Motor 3D: ON (17 Modelos .GLB)';
+      } else if (t6RenderMode === 'HYBRID_HD') {
+        t6Btn3dMode.textContent = '⚡ Motor: 2.5D HD (Estadio 3D + Luchadores HD)';
+        t6Btn3dMode.className = 'btn btn-gold btn-sm';
+      } else if (t6RenderMode === 'FULL_3D') {
+        t6Btn3dMode.textContent = '🧊 Motor: 3D Completo (.GLB)';
         t6Btn3dMode.className = 'btn btn-gold btn-sm';
       } else {
-        t6Btn3dMode.textContent = '🎨 Motor 3D: OFF (Vista 2D Clásica)';
+        t6Btn3dMode.textContent = '🎨 Motor: 2D Clásico';
         t6Btn3dMode.className = 'btn btn-cyan btn-sm';
       }
     }
@@ -2058,14 +2063,16 @@
   if (t6Btn3dMode) {
     t6Btn3dMode.addEventListener('click', () => {
       if (!t6WebGLReady) {
-        announceT6('⚠️ Tu navegador actual no expuso WebGL2 GPU; usando respaldo 2D.', '#ff9100', 70);
+        announceT6('⚠️ Tu navegador actual no expuso WebGL2 GPU; usando respaldo 2D HD.', '#ff9100', 70);
         return;
       }
-      t6Arena3DEnabled = !t6Arena3DEnabled;
+      t6RenderMode = t6RenderMode === 'HYBRID_HD' ? 'FULL_3D' : (t6RenderMode === 'FULL_3D' ? 'CLASSIC_2D' : 'HYBRID_HD');
       syncT63DButtonUI();
       announceT6(
-        t6Arena3DEnabled ? '🧊 ARENA 3D WEBGL2 ACTIVADA (17 SK_*.glb EN VIVO)' : '🎨 MODO 2D CLÁSICO ACTIVADO',
-        t6Arena3DEnabled ? '#ffe07d' : '#00e5ff',
+        t6RenderMode === 'HYBRID_HD'
+          ? '⚡ MODO 2.5D HD: ESTADIO 3D WEBGL2 + 204 SPRITES FOTORREALISTAS'
+          : (t6RenderMode === 'FULL_3D' ? '🧊 MODO 3D COMPLETO (17 SK_*.glb EN VIVO)' : '🎨 MODO 2D CLÁSICO ACTIVADO'),
+        t6RenderMode === 'CLASSIC_2D' ? '#00e5ff' : '#ffd740',
         55
       );
     });
@@ -2235,18 +2242,27 @@
   function activateMaxMode(fighter) {
     if (!fighter || fighter.state === 'KO' || t6State.matchEnded || t6State.paused) return false;
     if (fighter.maxModeFrames > 0 || fighter.superMeter < 1000) return false;
+    const isQuickCancel = ['STARTUP', 'ACTIVE', 'RECOVERY'].includes(fighter.state) && fighter.moveHitRegistered;
     fighter.superMeter -= 1000;
     fighter.maxModeFrames = 420; // 7 segundos KOF XV MAX MODE (+25% DMG)
     fighter.gambeta = 1000;
-    t6State.hitstopFrames = 6;
-    t6State.impactInkFrames = 4;
-    spawnParticles(fighter.x, 310 + fighter.y, '#ffd740', 22);
+    if (isQuickCancel) {
+      fighter.state = 'IDLE';
+      fighter.activeMoveKey = null;
+      fighter.stateFrame = 0;
+      fighter.vx = (fighter.facingRight ? 1 : -1) * 7.5;
+    }
+    t6State.hitstopFrames = isQuickCancel ? 9 : 6;
+    t6State.impactInkFrames = 5;
+    spawnParticles(fighter.x, 310 + fighter.y, '#ffd740', 26);
     announceT6(
-      `🔥 ¡MAX MODE ACTIVADO! — ${fighter.data.DisplayName.toUpperCase()} (+25% DAÑO)`,
+      isQuickCancel
+        ? `⚡ ¡QUICK MAX CANCEL! — ${fighter.data.DisplayName.toUpperCase()} (+25% DAÑO)`
+        : `🔥 ¡MAX MODE ACTIVADO! — ${fighter.data.DisplayName.toUpperCase()} (+25% DAÑO)`,
       '#ffd740',
       75,
       `"¡ENCIENDE EL MODO MAX ${fighter.data.DisplayName.toUpperCase()}! ¡TODA SU OFENSIVA TIENE POTENCIA EX!"`,
-      'Consumo de 1 Stock: +25% daño y Gambeta recargada al 100%.'
+      isQuickCancel ? 'Quick MAX Cancel: Recovery cancelado para extender combo.' : 'Consumo de 1 Stock: +25% daño y Gambeta recargada al 100%.'
     );
     playSynthSound('parry');
     return true;
@@ -2269,7 +2285,8 @@
   function renderT6InputHistoryDOM() {
     const container = document.getElementById('t6-input-history');
     if (!container) return;
-    if (!t6State.showInputDisplay) {
+    const hideInArcade = t6State.fullscreenPlay && t6SelAI && t6SelAI.value !== 'DUMMY';
+    if (!t6State.showInputDisplay || hideInArcade) {
       container.style.display = 'none';
       return;
     }
@@ -2696,10 +2713,15 @@
     const mv = T6_MOVES[moveKey];
     if (!mv) return false;
 
-    // Permite cancelar Normales en Especiales/Supers si el golpe ya conectó
+    // Permite Chain/Target Combos (LP->MP->HP), Special Cancels, Super Cancels y Climax Cancels al conectar golpe
     const isBusyAttacking = ['STARTUP', 'ACTIVE', 'RECOVERY'].includes(fighter.state);
     if (isBusyAttacking) {
-      const canCancel = fighter.moveHitRegistered && (moveKey.startsWith('SP_') || moveKey === 'SUPER_1' || moveKey === 'ULT_3');
+      const cur = fighter.activeMoveKey;
+      const isChainNormal = (cur === 'LP' && (moveKey === 'MP' || moveKey === 'HP')) || (cur === 'MP' && moveKey === 'HP');
+      const isSpecialCancel = ['LP', 'MP', 'HP'].includes(cur) && (moveKey.startsWith('SP_') || moveKey === 'SK');
+      const isSuperCancel = (['LP', 'MP', 'HP', 'SK'].includes(cur) || (cur && cur.startsWith('SP_'))) && (moveKey === 'SUPER_1' || moveKey === 'ULT_3');
+      const isClimaxCancel = cur === 'SUPER_1' && moveKey === 'ULT_3';
+      const canCancel = fighter.moveHitRegistered && (isChainNormal || isSpecialCancel || isSuperCancel || isClimaxCancel);
       if (!canCancel) return false;
     }
 
@@ -4090,6 +4112,9 @@
       if (f.state === 'PARRY') {
         ctx.shadowColor = '#00e5ff';
         ctx.shadowBlur = 24;
+      } else if (f.maxModeFrames > 0) {
+        ctx.shadowColor = '#ffd740';
+        ctx.shadowBlur = 26;
       } else if (mvKey && T6_MOVES[mvKey]?.invuln) {
         ctx.shadowColor = '#ffe07d';
         ctx.shadowBlur = 24;
@@ -4099,6 +4124,19 @@
       } else if (f.superMeter >= 3000) {
         ctx.shadowColor = '#f5c451';
         ctx.shadowBlur = 14;
+      }
+
+      // Estelas fantasma (Afterimages KOF XV) en Dash, MAX Mode y Especiales/Supers
+      const showGhost = f.state === 'DASH_F' || f.state === 'DASH_B' || f.maxModeFrames > 0 || (mvKey && (mvKey.startsWith('SP_') || mvKey === 'SUPER_1' || mvKey === 'ULT_3'));
+      if (showGhost && f.state !== 'KO') {
+        for (let g = 2; g >= 1; g--) {
+          ctx.save();
+          ctx.globalAlpha = g === 2 ? 0.16 : 0.28;
+          ctx.translate(-dir * g * 14, 0);
+          ctx.scale(dir, breathScaleY);
+          ctx.drawImage(img, -drawW * 0.5, -drawH, drawW, drawH);
+          ctx.restore();
+        }
       }
 
       ctx.scale(dir, breathScaleY);
@@ -4136,7 +4174,7 @@
         ctx.restore();
       }
 
-      if (f.state === 'ACTIVE' && mvKey) {
+      if (f.state === 'ACTIVE' && mvKey && (!t6State.fullscreenPlay || t6SelAI.value === 'DUMMY')) {
         const mv = T6_MOVES[mvKey];
         if (mv && mv.range > 0 && mv.type !== 'PROJ') {
           const hbX = dir > 0 ? x + w * 0.35 : x - w * 0.35 - mv.range;
@@ -4266,7 +4304,7 @@
         ctx.restore();
       }
 
-      if (f.state === 'ACTIVE' && mvKey) {
+      if (f.state === 'ACTIVE' && mvKey && (!t6State.fullscreenPlay || t6SelAI.value === 'DUMMY')) {
         const mv = T6_MOVES[mvKey];
         if (mv && mv.range > 0 && mv.type !== 'PROJ') {
           const hbX = dir > 0 ? x + w * 0.35 : x - w * 0.35 - mv.range;
@@ -4387,7 +4425,7 @@
       }
 
       // Hitbox visual en ACTIVE
-      if (f.state === 'ACTIVE' && mvKey) {
+      if (f.state === 'ACTIVE' && mvKey && (!t6State.fullscreenPlay || t6SelAI.value === 'DUMMY')) {
         const mv = T6_MOVES[mvKey];
         if (mv && mv.range > 0 && mv.type !== 'PROJ') {
           const hbX = dir > 0 ? x + w * 0.35 : x - w * 0.35 - mv.range;
@@ -4785,10 +4823,12 @@
       const p2GlbUrl = `../Assets/Models3D/Fighters/${p2Prof ? p2Prof.file : (p2Code === 'VAR_ZERO_BOSS' ? 'SK_SUPREME_JUDGE_BOSS.glb' : 'SK_' + p2Code + '.glb')}`;
       const stageGlbUrl = `../Assets/Models3D/Stages/${st3d ? st3d.File : 'SM_Stage_Maracana_BR.glb'}`;
 
+      const isHybridHD = t6RenderMode === 'HYBRID_HD';
       window.SAFWglArena.renderFrame({
         p1: { ...p1, glbUrl: p1GlbUrl },
         p2: { ...p2, glbUrl: p2GlbUrl },
         stageGlbUrl,
+        skip3DFighters: isHybridHD,
         projectiles: t6State.projectiles,
         lighting: t6State.artStyle,
         inZoneB: t6State.inZoneB,
@@ -4803,36 +4843,43 @@
       const aStat = window.SAFWglArena.getStatus();
       if (t6WebglHud) {
         t6WebglHud.style.display = 'block';
-        const p1Badge = aStat.p1Loaded ? `P1 3D: ${aStat.p1Tris.toLocaleString()}t (${aStat.p1Clip})` : 'P1 Cargando...';
-        const p2Badge = aStat.p2Loaded ? `P2 3D: ${aStat.p2Tris.toLocaleString()}t (${aStat.p2Clip})` : 'P2 Cargando...';
-        t6WebglHud.innerHTML = `<div><span class="hud-badge">ARENA 3D WEBGL2</span><strong>${p1.data.DisplayName}</strong> vs <strong>${p2.data.DisplayName}</strong></div>` +
+        const modeTag = isHybridHD ? 'ARENA 2.5D HD (3D + SPRITES)' : 'ARENA 3D WEBGL2';
+        const p1Badge = isHybridHD ? 'P1: HD ActionFrames' : (aStat.p1Loaded ? `P1 3D: ${aStat.p1Tris.toLocaleString()}t (${aStat.p1Clip})` : 'P1 Cargando...');
+        const p2Badge = isHybridHD ? 'P2: HD ActionFrames' : (aStat.p2Loaded ? `P2 3D: ${aStat.p2Tris.toLocaleString()}t (${aStat.p2Clip})` : 'P2 Cargando...');
+        t6WebglHud.innerHTML = `<div><span class="hud-badge">${modeTag}</span><strong>${p1.data.DisplayName}</strong> vs <strong>${p2.data.DisplayName}</strong></div>` +
           `<div class="hud-sub">${p1Badge} | ${p2Badge} | Estadio: ${aStat.stageLoaded ? '3D OK' : 'Cargando'}</div>`;
       }
 
-      // Overlay etiquetas P1/P2 proyectadas desde sus posiciones reales 3D + hitboxes activas + estela proyectil
-      [p1, p2].forEach((f) => {
-        const wx = (f.x - 540) / 145.0;
-        const wy = Math.max(0, -f.y / 145.0) + (f.data.Name === 'VAR_ZERO_BOSS' ? 2.28 : 1.98);
-        const [sx, sy] = window.SAFWglArena.projectToCanvas(wx, wy, 0);
-        t6Ctx.fillStyle = isSfumato ? '#ffe599' : '#ffffff';
-        t6Ctx.font = isSfumato ? 'bold 11.5px Georgia, serif' : 'bold 11px Consolas, monospace';
-        t6Ctx.textAlign = 'center';
-        t6Ctx.fillText(`${f.isP1 ? 'P1' : 'P2'}: ${f.data.DisplayName}`, sx, Math.max(58, sy));
-        t6Ctx.textAlign = 'left';
+      if (isHybridHD) {
+        // Dibujar Luchadores Fotorrealistas HD (204 ActionFrames) directamente sobre la cancha 3D WebGL2
+        drawFighterOnT6Canvas(t6Ctx, p1, groundY);
+        drawFighterOnT6Canvas(t6Ctx, p2, groundY);
+      } else {
+        // Overlay etiquetas P1/P2 proyectadas desde sus posiciones reales 3D + hitboxes activas
+        [p1, p2].forEach((f) => {
+          const wx = (f.x - 540) / 145.0;
+          const wy = Math.max(0, -f.y / 145.0) + (f.data.Name === 'VAR_ZERO_BOSS' ? 2.28 : 1.98);
+          const [sx, sy] = window.SAFWglArena.projectToCanvas(wx, wy, 0);
+          t6Ctx.fillStyle = isSfumato ? '#ffe599' : '#ffffff';
+          t6Ctx.font = isSfumato ? 'bold 11.5px Georgia, serif' : 'bold 11px Consolas, monospace';
+          t6Ctx.textAlign = 'center';
+          t6Ctx.fillText(`${f.isP1 ? 'P1' : 'P2'}: ${f.data.DisplayName}`, sx, Math.max(58, sy));
+          t6Ctx.textAlign = 'left';
 
-        if (f.state === 'ACTIVE' && f.activeMoveKey) {
-          const mv = T6_MOVES[f.activeMoveKey];
-          if (mv && mv.range > 0 && mv.type !== 'PROJ') {
-            const dir = f.facingRight ? 1 : -1;
-            const [hbX, hbY] = window.SAFWglArena.projectToCanvas(wx + dir * 0.55, Math.max(0, -f.y / 145.0) + 1.05, 0);
-            t6Ctx.fillStyle = isSfumato ? 'rgba(245, 196, 81, 0.28)' : 'rgba(255, 42, 84, 0.32)';
-            t6Ctx.strokeStyle = isSfumato ? '#ffe07d' : '#ff2a54';
-            t6Ctx.lineWidth = 2;
-            t6Ctx.fillRect(hbX - 35, hbY - 24, 70, 48);
-            t6Ctx.strokeRect(hbX - 35, hbY - 24, 70, 48);
+          if (f.state === 'ACTIVE' && f.activeMoveKey) {
+            const mv = T6_MOVES[f.activeMoveKey];
+            if (mv && mv.range > 0 && mv.type !== 'PROJ') {
+              const dir = f.facingRight ? 1 : -1;
+              const [hbX, hbY] = window.SAFWglArena.projectToCanvas(wx + dir * 0.55, Math.max(0, -f.y / 145.0) + 1.05, 0);
+              t6Ctx.fillStyle = isSfumato ? 'rgba(245, 196, 81, 0.28)' : 'rgba(255, 42, 84, 0.32)';
+              t6Ctx.strokeStyle = isSfumato ? '#ffe07d' : '#ff2a54';
+              t6Ctx.lineWidth = 2;
+              t6Ctx.fillRect(hbX - 35, hbY - 24, 70, 48);
+              t6Ctx.strokeRect(hbX - 35, hbY - 24, 70, 48);
+            }
           }
-        }
-      });
+        });
+      }
 
       t6State.projectiles.forEach((pr) => {
         const bwx = (pr.x - 540) / 145.0;
@@ -4845,11 +4892,20 @@
         t6Ctx.fill();
       });
 
-      t6State.particles.forEach((pt) => {
+      // Partículas Shatter Sparks poligonales también sobre la Arena 2.5D/3D
+      t6State.particles.forEach((pt, idx) => {
+        t6Ctx.save();
+        t6Ctx.translate(pt.x, pt.y);
+        t6Ctx.rotate((idx * 0.7) + (t6State.clockFrames || 0) * 0.14);
         t6Ctx.fillStyle = pt.color;
         t6Ctx.beginPath();
-        t6Ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+        t6Ctx.moveTo(-7, 0);
+        t6Ctx.lineTo(0, -3.5);
+        t6Ctx.lineTo(7, 0);
+        t6Ctx.lineTo(0, 3.5);
+        t6Ctx.closePath();
         t6Ctx.fill();
+        t6Ctx.restore();
       });
     } else {
       // 1. Fondo del Estadio 2D AAA con Arte Conceptual Renacentista / Nocturno según Estadio Activo

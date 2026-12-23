@@ -1804,29 +1804,32 @@
         arena.lastStatus.stageLoaded = false;
       }
 
-      // 3. Soft Ground Shadows beneath P1 & P2
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      gl.depthMask(false);
-      gl.useProgram(arena.meshProg);
-      gl.uniform1i(arena.meshLocs.uHasSkin, 0);
-      gl.uniform1i(arena.meshLocs.uHasBaseColorTex, 0);
-      gl.uniform1i(arena.meshLocs.uHasVertexColor, 1);
-      gl.uniform4fv(arena.meshLocs.uBaseColor, [0.02, 0.02, 0.02, 0.58]);
-      gl.uniform3fv(arena.meshLocs.uEmissive, [0, 0, 0]);
-      gl.bindTexture(gl.TEXTURE_2D, arena.whiteTex);
-      gl.bindVertexArray(arena.shadowVAO);
-      [[p1Wx, 0.08], [p2Wx, -0.08]].forEach(([sx, sz]) => {
-        const shMat = mat4FromYRotScaleTrans(sx, 0.0, sz, 0, 1.0, 1.0, 1.0);
-        gl.uniformMatrix4fv(arena.meshLocs.uModel, false, shMat);
-        gl.drawArrays(gl.TRIANGLE_FAN, 0, arena.shadowVertCount);
-      });
-      gl.bindVertexArray(null);
-      gl.depthMask(true);
-      gl.disable(gl.BLEND);
+      // 3. Soft Ground Shadows beneath P1 & P2 (skip when 2.5D HD sprites draw their own shadows)
+      if (!spec.skip3DFighters) {
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        gl.useProgram(arena.meshProg);
+        gl.uniform1i(arena.meshLocs.uHasSkin, 0);
+        gl.uniform1i(arena.meshLocs.uHasBaseColorTex, 0);
+        gl.uniform1i(arena.meshLocs.uHasVertexColor, 1);
+        gl.uniform4fv(arena.meshLocs.uBaseColor, [0.02, 0.02, 0.02, 0.58]);
+        gl.uniform3fv(arena.meshLocs.uEmissive, [0, 0, 0]);
+        gl.bindTexture(gl.TEXTURE_2D, arena.whiteTex);
+        gl.bindVertexArray(arena.shadowVAO);
+        [[p1Wx, 0.08], [p2Wx, -0.08]].forEach(([sx, sz]) => {
+          const shMat = mat4FromYRotScaleTrans(sx, 0.0, sz, 0, 1.0, 1.0, 1.0);
+          gl.uniformMatrix4fv(arena.meshLocs.uModel, false, shMat);
+          gl.drawArrays(gl.TRIANGLE_FAN, 0, arena.shadowVertCount);
+        });
+        gl.bindVertexArray(null);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+      }
 
-      // 4. Render 3D Fighter P1 & Fighter P2
+      // 4. Render 3D Fighter P1 & Fighter P2 (or skip in 2.5D HD Photorealistic Hybrid Mode)
       const renderActor = (actor, wx, wy, wz, isP1) => {
+        if (spec.skip3DFighters) return { loaded: true, clip: 'HD_ActionSprite', tris: 0 };
         const entry = actor.glbUrl ? requestModel(actor.glbUrl, arena) : null;
         if (!entry || entry.status !== 'ready' || !entry.data) return { loaded: false, clip: 'Loading', tris: 0 };
         const mod = entry.data;
