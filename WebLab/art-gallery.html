@@ -6,27 +6,30 @@
   <title>LA COPA ETERNA — Galería de Arte AAA</title>
   <link rel="stylesheet" href="styles.css" />
   <style>
-    .gallery-container { max-width: 1440px; margin: 0 auto; padding: 24px; }
-    .gallery-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid rgba(245, 196, 81, 0.25); padding-bottom: 16px; }
-    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 24px; }
-    .art-card { background: rgba(16, 22, 34, 0.92); border: 1px solid rgba(245, 196, 81, 0.3); border-radius: 14px; overflow: hidden; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
-    .art-card img { width: 100%; height: auto; display: block; object-fit: cover; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+    body { background: radial-gradient(circle at 20% 20%, #09132b, #050812 70%); color: #f3f7ff; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; }
+    .gallery-container { max-width: 1460px; margin: 0 auto; padding: 24px; }
+    .gallery-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 2px solid rgba(0, 229, 255, 0.45); padding-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 22px; }
+    .art-card { background: rgba(9, 15, 31, 0.94); border: 1px solid rgba(0, 229, 255, 0.35); clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px); overflow: hidden; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65); transition: transform 0.16s ease, box-shadow 0.16s ease; }
+    .art-card:hover { transform: translateY(-4px); box-shadow: 0 18px 44px rgba(0, 229, 255, 0.22); border-color: #00e5ff; }
+    .art-card img { width: 100%; height: auto; display: block; object-fit: cover; border-bottom: 1px solid rgba(0, 229, 255, 0.2); }
     .art-card-body { padding: 16px 20px; }
-    .art-card-title { color: #f5c451; font-size: 1.15rem; font-weight: 700; margin: 0 0 6px 0; }
-    .art-card-desc { color: #b8c4d9; font-size: 0.9rem; line-height: 1.45; margin: 0; }
-    .back-btn { background: linear-gradient(135deg, #f5c451, #e09f24); color: #0a0f18; font-weight: 800; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-size: 0.9rem; }
+    .art-card-title { color: #ffd740; font-family: 'Segoe UI Black', 'Impact', sans-serif; font-style: italic; font-size: 1.12rem; font-weight: 900; margin: 0 0 6px 0; text-transform: uppercase; }
+    .art-card-desc { color: #b8c8e0; font-size: 0.9rem; line-height: 1.45; margin: 0; }
+    .back-btn { background: linear-gradient(135deg, #00e5ff, #0077ff); color: #050812; font-weight: 900; padding: 10px 18px; transform: skewX(-12deg); text-decoration: none; font-size: 0.88rem; text-transform: uppercase; border: 1px solid #fff; }
   </style>
 </head>
-<body style="background:#080c14; color:#e9eff8; font-family: system-ui, -apple-system, sans-serif;">
+<body>
   <div class="gallery-container">
     <div class="gallery-header">
       <div>
-        <h1 style="margin:0; color:#f5c451; font-size:1.6rem;">🎨 LA COPA ETERNA: SANGRE Y POTRERO — Galería de Arte AAA</h1>
-        <p style="margin:6px 0 0 0; color:#8ca0bd;">Colección Renacimiento Sfumato (Estilo Mona Lisa / Da Vinci) + Arte Conceptual Street-Ink y Atlas Vectorial</p>
+        <h1 style="margin:0; color:#00e5ff; font-family:'Segoe UI Black', sans-serif; font-style:italic; font-size:1.7rem; text-transform:uppercase;">🎨 GALERÍA DE ARTE KOF XV • LA COPA ETERNA</h1>
+        <p style="margin:6px 0 0 0; color:#8fa3c7;">Arte Conceptual Oficial, Retratos CONMEBOL, Escenarios 2.5D y Atlas Vectorial</p>
       </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <a href="main-menu.html" class="back-btn" style="background:linear-gradient(135deg, #d4a347, #9e2222); color:#fff;">🏛️ Menú Principal</a>
-        <a href="index.html#tab-6" class="back-btn">⚽ Jugar Versus 1v1 (WebLab)</a>
+        <a href="main-menu.html" class="back-btn" style="background:linear-gradient(135deg, #ff1744, #c62828); color:#fff;">🏛️ Menú Principal</a>
+        <a href="character-select.html" class="back-btn" style="background:linear-gradient(135deg, #ffd740, #ff9100); color:#050812;">📜 Selección XV</a>
+        <a href="index.html#tab-6&play=1" class="back-btn">⚔️ Jugar Arena KOF XV</a>
       </div>
     </div>
 

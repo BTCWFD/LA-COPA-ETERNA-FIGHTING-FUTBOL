@@ -7,29 +7,29 @@
   <link rel="stylesheet" href="styles.css" />
   <style>
     :root {
-      --sfumato-gold: #d4a347;
-      --sfumato-gold-bright: #ffe299;
-      --sfumato-crimson: #9e2222;
-      --sfumato-crimson-bright: #e03a3a;
-      --sfumato-emerald: #00c864;
+      --sfumato-gold: #00e5ff;
+      --sfumato-gold-bright: #ffd740;
+      --sfumato-crimson: #ff1744;
+      --sfumato-crimson-bright: #ff5c8a;
+      --sfumato-emerald: #00e676;
       --sfumato-azure: #38b6ff;
-      --sfumato-wood: #1c120a;
-      --sfumato-panel: rgba(20, 14, 9, 0.92);
-      --sfumato-panel-soft: rgba(28, 19, 12, 0.8);
-      --sfumato-border: rgba(212, 163, 71, 0.55);
-      --font-display: 'Georgia', 'Times New Roman', serif;
+      --sfumato-wood: #050812;
+      --sfumato-panel: rgba(8, 14, 30, 0.94);
+      --sfumato-panel-soft: rgba(12, 20, 42, 0.86);
+      --sfumato-border: rgba(0, 229, 255, 0.55);
+      --font-display: 'Segoe UI Black', 'Impact', system-ui, sans-serif;
     }
 
     body.theme-street-ink {
-      --sfumato-gold: #00e5ff;
-      --sfumato-gold-bright: #00e676;
+      --sfumato-gold: #ffd740;
+      --sfumato-gold-bright: #00e5ff;
       --sfumato-crimson: #ff2a54;
       --sfumato-crimson-bright: #ff5c7c;
       --sfumato-wood: #060911;
-      --sfumato-panel: rgba(10, 15, 25, 0.93);
-      --sfumato-panel-soft: rgba(15, 23, 38, 0.84);
-      --sfumato-border: rgba(0, 229, 255, 0.55);
-      --font-display: 'Segoe UI', system-ui, sans-serif;
+      --sfumato-panel: rgba(12, 16, 28, 0.95);
+      --sfumato-panel-soft: rgba(18, 25, 44, 0.88);
+      --sfumato-border: rgba(255, 215, 64, 0.58);
+      --font-display: 'Segoe UI Black', 'Impact', system-ui, sans-serif;
     }
 
     * { box-sizing: border-box; }
@@ -39,8 +39,8 @@
       padding: 0;
       min-height: 100vh;
       overflow-x: hidden;
-      background-color: #0b0704;
-      color: #f5ebd7;
+      background-color: #050812;
+      color: #f3f7ff;
       font-family: var(--font-ui);
       position: relative;
       user-select: none;
@@ -52,22 +52,23 @@
       background-image: url('../Assets/ConceptArt/LaCopaEterna_KeyArt_RosterClash.jpg');
       background-size: cover;
       background-position: center;
-      filter: sepia(0.42) contrast(1.16) brightness(0.30);
+      filter: contrast(1.22) saturate(1.2) brightness(0.24);
       transform: scale(1.03);
       transition: filter 0.45s ease, background-image 0.4s ease;
       z-index: 0;
     }
 
     body.theme-street-ink .hero-bg {
-      filter: saturate(1.35) contrast(1.22) brightness(0.26);
+      filter: saturate(1.35) contrast(1.24) brightness(0.28);
     }
 
     .chiaroscuro-vignette {
       position: fixed;
       inset: 0;
       background:
-        radial-gradient(circle at 50% 25%, rgba(212, 163, 71, 0.16) 0%, rgba(14, 9, 5, 0.88) 68%, rgba(6, 4, 2, 0.97) 100%),
-        linear-gradient(180deg, rgba(12, 8, 4, 0.9) 0%, rgba(18, 12, 6, 0.68) 50%, rgba(10, 6, 3, 0.95) 100%);
+        radial-gradient(circle at 22% 24%, rgba(0, 229, 255, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 78% 76%, rgba(255, 23, 68, 0.14) 0%, transparent 48%),
+        linear-gradient(180deg, rgba(5, 8, 18, 0.88) 0%, rgba(8, 14, 30, 0.72) 50%, rgba(5, 8, 18, 0.96) 100%);
       pointer-events: none;
       z-index: 1;
     }
@@ -673,7 +674,7 @@
       const STORAGE_KEY = 'copaEternaStory';
       const LAST_STORY_KEY = 'copaEternaLastStoryMatch';
 
-      let isStreetInk = window.location.hash.includes('STREET_INK');
+      let isStreetInk = !window.location.hash.includes('SFUMATO');
       let currentLineIdx = 0;
 
       function defaultStoryState() {
@@ -856,7 +857,7 @@
         const ch = CHAPTERS.find((c) => c.id === storyState.selectedChapter) || CHAPTERS[0];
         const artParam = isStreetInk ? 'STREET_INK' : 'SFUMATO';
         saveStoryState();
-        let url = `index.html#tab-6&p1=${ch.p1Idx}&p2=${ch.p2Idx}&stage=${ch.stageIdx}&art=${artParam}&story=1&chapter=${ch.id}`;
+        let url = `index.html#tab-6&p1=${ch.p1Idx}&p2=${ch.p2Idx}&stage=${ch.stageIdx}&art=${artParam}&story=1&chapter=${ch.id}&play=1`;
         if (ch.isBoss) url += '&boss=1';
         window.location.href = url;
       });

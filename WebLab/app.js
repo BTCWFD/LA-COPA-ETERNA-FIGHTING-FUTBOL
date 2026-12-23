@@ -2133,9 +2133,11 @@
       vy: 0,
       facingRight: isP1,
       hp: data.MaxHealth,
+      hpTrail: data.MaxHealth,
       maxHp: data.MaxHealth,
       gambeta: 1000,
       superMeter: 1500,
+      maxModeFrames: 0,
       state: 'IDLE', // IDLE, WALK_F, WALK_B, CROUCH, JUMP, DASH_F, DASH_B, STARTUP, ACTIVE, RECOVERY, HITSTUN, BLOCKSTUN, PARRY, KO
       stateFrame: 0,
       stunFrames: 0,
@@ -2151,7 +2153,7 @@
     p1: createMatchFighter(0, 280, true),
     p2: createMatchFighter(3, 800, false),
     stageIdx: 0,
-    artStyle: 'SFUMATO', // 'SFUMATO' (Renacimiento Da Vinci) o 'STREET_INK' (Neón & Tinta)
+    artStyle: 'SFUMATO', // 'SFUMATO' (Renacimiento Da Vinci) o 'STREET_INK' (Neón & Tinta KOF XV)
     wallHp: 3,
     maxWallHp: 3,
     inZoneB: false,
@@ -2161,9 +2163,9 @@
     impactInkFrames: 0,
     projectiles: [],
     particles: [],
-    bannerText: '¡PITAZO INICIAL! — FIGHT!',
-    bannerTimer: 90,
-    bannerColor: '#ffe07d',
+    bannerText: 'ROUND 1 — READY... GO!',
+    bannerTimer: 95,
+    bannerColor: '#00e5ff',
     keysDown: {},
     uiMoveHeld: null,
     latchedBtn: '',
@@ -2172,6 +2174,18 @@
     p2LastTapDir: 0,
     p2LastTapTime: 0,
     matchEnded: false,
+    paused: false,
+    fullscreenPlay: false,
+    currentRound: 1,
+    roundWinsP1: 0,
+    roundWinsP2: 0,
+    roundTransitionTimer: 0,
+    climaxCutInFrames: 0,
+    climaxFighterCode: null,
+    climaxFighterName: '',
+    climaxMoveName: '',
+    dirHistory: [],
+    hudPortraitCache: {},
     tourneyMode: false,
     tourneyRound: 1,
     storyMode: false,
@@ -2192,6 +2206,51 @@
       wallBreaks: 0
     }
   };
+
+  function getHudPortraitImg(code) {
+    if (!t6State.hudPortraitCache[code]) {
+      const img = new Image();
+      img.src = `../Assets/Sprites2D/Fighters/Sprite_${code}_Portrait.png?v=9`;
+      t6State.hudPortraitCache[code] = img;
+    }
+    return t6State.hudPortraitCache[code];
+  }
+
+  function setTab6Fullscreen(flag) {
+    t6State.fullscreenPlay = Boolean(flag);
+    document.body.classList.toggle('kof-play-fullscreen', t6State.fullscreenPlay && activeTab === 'tab6');
+    const lbl = document.getElementById('t6-topbar-match-label');
+    if (lbl && t6State.p1 && t6State.p2) {
+      lbl.textContent = `${t6State.p1.data.DisplayName.toUpperCase()} vs ${t6State.p2.data.DisplayName.toUpperCase()} • ROUND ${t6State.currentRound} (BO3) • 60 FPS`;
+    }
+  }
+
+  function setTab6Paused(flag) {
+    if (t6State.matchEnded && flag) return;
+    t6State.paused = Boolean(flag);
+    const pauseEl = document.getElementById('t6-pause-overlay');
+    if (pauseEl) pauseEl.style.display = t6State.paused ? 'flex' : 'none';
+  }
+
+  function activateMaxMode(fighter) {
+    if (!fighter || fighter.state === 'KO' || t6State.matchEnded || t6State.paused) return false;
+    if (fighter.maxModeFrames > 0 || fighter.superMeter < 1000) return false;
+    fighter.superMeter -= 1000;
+    fighter.maxModeFrames = 420; // 7 segundos KOF XV MAX MODE (+25% DMG)
+    fighter.gambeta = 1000;
+    t6State.hitstopFrames = 6;
+    t6State.impactInkFrames = 4;
+    spawnParticles(fighter.x, 310 + fighter.y, '#ffd740', 22);
+    announceT6(
+      `🔥 ¡MAX MODE ACTIVADO! — ${fighter.data.DisplayName.toUpperCase()} (+25% DAÑO)`,
+      '#ffd740',
+      75,
+      `"¡ENCIENDE EL MODO MAX ${fighter.data.DisplayName.toUpperCase()}! ¡TODA SU OFENSIVA TIENE POTENCIA EX!"`,
+      'Consumo de 1 Stock: +25% daño y Gambeta recargada al 100%.'
+    );
+    playSynthSound('parry');
+    return true;
+  }
 
   const T6_DIR_ARROWS = { 1: '↙', 2: '↓', 3: '↘', 4: '←', 5: '•', 6: '→', 7: '↖', 8: '↑', 9: '↗' };
 
@@ -2302,9 +2361,9 @@
 
     const artInfo = T6_VICTORY_PORTRAITS[winnerFighter.charIdx] || T6_VICTORY_PORTRAITS[0];
     const portEl = document.getElementById('t6-vic-portrait');
-    portEl.style.backgroundImage = `url('${artInfo.sheet}')`;
-    portEl.style.backgroundSize = artInfo.size;
-    portEl.style.backgroundPosition = artInfo.pos;
+    portEl.style.backgroundImage = `url('../Assets/Sprites2D/Fighters/Sprite_${winnerFighter.data.Name}_Portrait.png?v=9')`;
+    portEl.style.backgroundSize = 'cover';
+    portEl.style.backgroundPosition = 'center 25%';
 
     document.getElementById('t6-vic-country').textContent = `${winnerFighter.data.Country} • ${winnerFighter.data.Archetype}`;
     document.getElementById('t6-vic-name').textContent = winnerFighter.data.DisplayName;
@@ -2391,6 +2450,38 @@
     }
   }
 
+  function startTab6NextRound(preserveStats = true) {
+    const p1Idx = t6State.p1 ? t6State.p1.charIdx : (parseInt(t6SelP1.value, 10) || 0);
+    const p2Idx = t6State.p2 ? t6State.p2.charIdx : (parseInt(t6SelP2.value, 10) || 3);
+    const carryP1Super = preserveStats && t6State.p1 ? t6State.p1.superMeter : 1500;
+    const carryP2Super = preserveStats && t6State.p2 ? t6State.p2.superMeter : 1500;
+
+    t6State.p1 = createMatchFighter(p1Idx, 270, true);
+    t6State.p2 = createMatchFighter(p2Idx, 810, false);
+    t6State.p1.superMeter = carryP1Super;
+    t6State.p2.superMeter = carryP2Super;
+    t6State.timerFrames = 99 * 60;
+    t6State.hitstopFrames = 0;
+    t6State.shakeFrames = 0;
+    t6State.impactInkFrames = 0;
+    t6State.climaxCutInFrames = 0;
+    t6State.roundTransitionTimer = 0;
+    t6State.projectiles = [];
+    t6State.particles = [];
+    t6State.dirHistory = [];
+
+    const roundLabel = t6State.currentRound >= 3 ? 'FINAL ROUND' : `ROUND ${t6State.currentRound}`;
+    announceT6(
+      `⚡ ${roundLabel} — READY... GO!`,
+      '#00e5ff',
+      85,
+      `"¡ARRANCA EL ${roundLabel} ENTRE ${t6State.p1.data.DisplayName.toUpperCase()} Y ${t6State.p2.data.DisplayName.toUpperCase()}!"`,
+      `Marcador KOF XV: P1 ${t6State.roundWinsP1} - ${t6State.roundWinsP2} P2 (Best of 3)`
+    );
+    setTab6Fullscreen(t6State.fullscreenPlay);
+    playSynthSound('stinger');
+  }
+
   function resetTab6Match() {
     const p1Idx = parseInt(t6SelP1.value, 10) || 0;
     let p2Idx = parseInt(t6SelP2.value, 10) || 3;
@@ -2409,11 +2500,17 @@
       const p2Code = t6State.p2.data.Name;
       const p1Glb = `../Assets/Models3D/Fighters/${p1Code === 'VAR_ZERO_BOSS' ? 'SK_SUPREME_JUDGE_BOSS.glb' : 'SK_' + p1Code + '.glb'}`;
       const p2Glb = `../Assets/Models3D/Fighters/${p2Code === 'VAR_ZERO_BOSS' ? 'SK_SUPREME_JUDGE_BOSS.glb' : 'SK_' + p2Code + '.glb'}`;
-      const st3d = (typeof STAGES_3D_CATALOG !== 'undefined' && STAGES_3D_CATALOG[stIdx]) ? STAGES_3D_CATALOG[stIdx].File : 'SM_Stage_Maracana_BR.glb';
+      let st3d = 'SM_Stage_Maracana_BR.glb';
+      try {
+        // STAGES_3D_CATALOG se declara más abajo (const): evitar TDZ en el reset inicial
+        if (STAGES_3D_CATALOG[stIdx]) st3d = STAGES_3D_CATALOG[stIdx].File;
+      } catch (_) {}
       window.SAFWglArena.preload([p1Glb, p2Glb, `../Assets/Models3D/Stages/${st3d}`]);
     }
     getT6FighterSpritePair(t6State.p1.data.Name);
     getT6FighterSpritePair(t6State.p2.data.Name);
+    getHudPortraitImg(t6State.p1.data.Name);
+    getHudPortraitImg(t6State.p2.data.Name);
     if (t6SelArtStyle) t6State.artStyle = t6SelArtStyle.value;
     t6State.wallHp = st.WallHP;
     t6State.maxWallHp = st.WallHP;
@@ -2422,9 +2519,16 @@
     t6State.hitstopFrames = 0;
     t6State.shakeFrames = 0;
     t6State.impactInkFrames = 0;
+    t6State.climaxCutInFrames = 0;
+    t6State.roundTransitionTimer = 0;
+    t6State.currentRound = 1;
+    t6State.roundWinsP1 = 0;
+    t6State.roundWinsP2 = 0;
+    t6State.dirHistory = [];
     t6State.projectiles = [];
     t6State.particles = [];
     t6State.matchEnded = false;
+    setTab6Paused(false);
     t6State.inputLog = [{ dir: 5, btn: '', frames: 1 }];
     renderT6InputHistoryDOM();
     t6State.stats = {
@@ -2453,24 +2557,25 @@
       t6State.p2.superMeter = 3000;
       t6State.p2.gambeta = 1000;
     }
+    setTab6Fullscreen(t6State.fullscreenPlay);
     announceT6(
       isTraining
-        ? '🎯 MODO ENTRENAMIENTO — EL POTRERO (TIEMPO ∞)'
+        ? '🎯 DOJO DE ENTRENAMIENTO XV — TIEMPO ∞'
         : (isStory
-            ? `📖 MODO HISTORIA — CAPÍTULO ${t6State.storyChapter} EN VIVO`
-            : (isLocal2P ? '👥 ¡DUELO LOCAL 2P! — P1 (WASD) vs P2 (FLECHAS)' : '⚽ ¡PITAZO INICIAL! — RUEDA EL BALÓN')),
-      isTraining ? '#00e5ff' : (isStory ? '#ffe07d' : '#00e676'),
-      85,
+            ? `📖 CRÓNICAS XV CAP.${t6State.storyChapter} — ROUND 1... GO!`
+            : (isLocal2P ? '👥 DUELO LOCAL 2P XV — ROUND 1... GO!' : '⚡ ROUND 1 — READY... GO!')),
+      isTraining ? '#00e5ff' : (isStory ? '#ffd740' : '#00e5ff'),
+      90,
       isTraining
         ? `"¡Sesión de entrenamiento libre para ${t6State.p1.data.DisplayName} frente a ${t6State.p2.data.DisplayName} en ${st.DisplayName}!"`
-        : `"¡Arranca el duelo histórico entre ${t6State.p1.data.DisplayName} y ${t6State.p2.data.DisplayName} en ${st.DisplayName}!"`,
+        : `"¡Arranca el Round 1 entre ${t6State.p1.data.DisplayName} y ${t6State.p2.data.DisplayName} en ${st.DisplayName}!"`,
       isTraining
-        ? 'Training Mode activo: Tiempo ∞, Dummy pasivo con auto-regeneración de HP post-combo y Hinchada Nivel 3 cargada.'
+        ? 'Training Mode activo: Tiempo ∞, Dummy con auto-regeneración y 3 Stocks MAX cargados.'
         : (isStory
-            ? `Campaña Crónicas del Potrero (Capítulo ${t6State.storyChapter}/6): Vence al rival para avanzar la historia.`
+            ? `Campaña Crónicas del Potrero (Capítulo ${t6State.storyChapter}/6): Best of 3 Rounds.`
             : (isLocal2P
-                ? '2P Local activo: P1 (WASD + U/I/O/J/K o Pad #1) vs P2 (Flechas + Numpad 1-5 / 7,8,9,B,N o Pad #2).'
-                : 'Fase Neutral 2.5D activa @ 60.0 FPS deterministas.'))
+                ? '2P Local activo: P1 (WASD + J/K/L/U/I/M) vs P2 (Flechas + Numpad).'
+                : 'Combate KOF XV Best of 3 Rounds @ 60.0 FPS deterministas.'))
     );
     playSynthSound('stinger');
   }
@@ -2497,6 +2602,7 @@
     t6BtnDemoKo.addEventListener('click', () => {
       t6State.p2.hp = 0;
       t6State.p2.state = 'KO';
+      t6State.roundWinsP1 = 2;
       t6State.stats.p1DamageDealt = Math.max(t6State.stats.p1DamageDealt, t6State.p2.maxHp);
       t6State.stats.p1MaxCombo = Math.max(t6State.stats.p1MaxCombo, 6);
       t6State.stats.p1Blocks = Math.max(t6State.stats.p1Blocks, 3);
@@ -2513,6 +2619,21 @@
       showTab6VictoryOverlay(t6State.p1, 'KO');
     });
   }
+
+  // KOF XV Fullscreen Playable Arena & Pause/Command Modal Listeners
+  const bindClick = (id, fn) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', fn);
+  };
+  bindClick('t6-btn-fullscreen', () => setTab6Fullscreen(true));
+  bindClick('t6-btn-exit-fullscreen', () => setTab6Fullscreen(false));
+  bindClick('t6-btn-pause', () => setTab6Paused(!t6State.paused));
+  bindClick('t6-btn-pause-top', () => setTab6Paused(!t6State.paused));
+  bindClick('t6-pause-resume', () => setTab6Paused(false));
+  bindClick('t6-pause-resume-2', () => setTab6Paused(false));
+  bindClick('t6-pause-restart', () => resetTab6Match());
+  bindClick('t6-pause-toggle-fs', () => setTab6Fullscreen(!t6State.fullscreenPlay));
+  bindClick('t6-btn-max-mode', () => activateMaxMode(t6State.p1));
 
   document.getElementById('t6-btn-fill-meters').addEventListener('click', () => {
     t6State.p1.superMeter = 3000;
@@ -2541,7 +2662,36 @@
     }
   }
 
+  function resolveMotionSpecialForP1(rawMoveKey) {
+    // Parser de Comandos KOF XV (236, 623, 214) para golpes normales LP/MP/HP/SK
+    if (!['LP', 'MP', 'HP', 'SK'].includes(rawMoveKey)) return rawMoveKey;
+    const hist = t6State.dirHistory || [];
+    const recent = hist.slice(-16).map((x) => x.dir);
+    const facingR = t6State.p1 ? t6State.p1.facingRight : true;
+    const fDir = facingR ? 6 : 4;
+    const dfDir = facingR ? 3 : 1;
+    const bDir = facingR ? 4 : 6;
+    const dbDir = facingR ? 1 : 3;
+
+    const matchSeq = (seq) => {
+      let sIdx = 0;
+      for (let i = 0; i < recent.length; i++) {
+        if (recent[i] === seq[sIdx]) {
+          sIdx++;
+          if (sIdx === seq.length) return true;
+        }
+      }
+      return false;
+    };
+
+    if (rawMoveKey === 'HP' && matchSeq([fDir, 2, dfDir])) return 'SP_623';
+    if (matchSeq([2, dfDir, fDir])) return 'SP_236';
+    if (matchSeq([2, dbDir, bDir])) return 'SP_41236';
+    return rawMoveKey;
+  }
+
   function startFighterMove(fighter, moveKey) {
+    if (t6State.paused || t6State.matchEnded || t6State.roundTransitionTimer > 0) return false;
     if (fighter.state === 'KO' || fighter.state === 'HITSTUN' || fighter.state === 'BLOCKSTUN') return false;
     const mv = T6_MOVES[moveKey];
     if (!mv) return false;
@@ -2553,15 +2703,16 @@
       if (!canCancel) return false;
     }
 
-    if (mv.costSuper && fighter.superMeter < mv.costSuper) {
+    const freeInMax = fighter.maxModeFrames > 0 && moveKey === 'SUPER_1';
+    if (mv.costSuper && !freeInMax && fighter.superMeter < mv.costSuper) {
       if (fighter.isP1) {
-        announceT6(`NECESITAS ${mv.costSuper} DE SUPER METER`, '#ff9100', 40);
+        announceT6(`NECESITAS ${mv.costSuper} DE POWER GAUGE`, '#ff9100', 40);
       }
       return false;
     }
     if (moveKey === 'GB' && fighter.gambeta < 200) return false;
 
-    if (mv.costSuper) fighter.superMeter -= mv.costSuper;
+    if (mv.costSuper && !freeInMax) fighter.superMeter -= mv.costSuper;
     if (moveKey === 'GB') fighter.gambeta = Math.max(0, fighter.gambeta - 200);
 
     fighter.activeMoveKey = moveKey;
@@ -2579,12 +2730,16 @@
     }
 
     if (moveKey === 'SUPER_1' || moveKey === 'ULT_3') {
-      t6State.impactInkFrames = 8;
-      t6State.hitstopFrames = 10;
+      t6State.impactInkFrames = 10;
+      t6State.hitstopFrames = 14;
+      t6State.climaxCutInFrames = moveKey === 'ULT_3' ? 36 : 24;
+      t6State.climaxFighterCode = fighter.data.Name;
+      t6State.climaxFighterName = fighter.data.DisplayName.toUpperCase();
+      t6State.climaxMoveName = mv.name.toUpperCase();
       announceT6(
-        moveKey === 'ULT_3' ? `🌟 ¡GRITO SAGRADO: ${fighter.data.DisplayName.toUpperCase()}!` : `🔥 ¡SUPER DISPARO NIVEL 1!`,
-        '#ffe07d',
-        65,
+        moveKey === 'ULT_3' ? `🌟 CLIMAX SUPER! ${fighter.data.DisplayName.toUpperCase()}` : `🔥 MAX SUPER! ${mv.name.toUpperCase()}`,
+        '#ffd740',
+        70,
         `"¡ATENCIÓN QUE PREPARA EL REMATE DEFINITIVO ${fighter.data.DisplayName}!"`,
         `Ejecutando ${mv.name} (Startup ${mv.startup}f)`
       );
@@ -2719,10 +2874,23 @@
     return false;
   }
 
-  // Controles de Teclado en Tiempo Real para Tab 6 (1P y Modo Local 2P)
+  // Controles de Teclado en Tiempo Real para Tab 6 (1P, 2P Local, MAX Mode & Pause ESC)
   window.addEventListener('keydown', (e) => {
     if (activeTab !== 'tab6') return;
     if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
+    if (e.code === 'Escape' && !e.repeat) {
+      e.preventDefault();
+      if (!t6State.matchEnded) setTab6Paused(!t6State.paused);
+      return;
+    }
+    if (t6State.paused) return;
+
+    if (e.code === 'KeyM' && !e.repeat) {
+      e.preventDefault();
+      activateMaxMode(t6State.p1);
+      return;
+    }
 
     t6State.keysDown[e.code] = true;
     const isLocal2P = t6SelAI.value === 'LOCAL_2P';
@@ -2744,7 +2912,8 @@
 
       if (T6_P1_LOCAL2P_ATTACK_MAP[e.code] && !e.repeat) {
         e.preventDefault();
-        startFighterMove(t6State.p1, T6_P1_LOCAL2P_ATTACK_MAP[e.code]);
+        const mvResolved = resolveMotionSpecialForP1(T6_P1_LOCAL2P_ATTACK_MAP[e.code]);
+        startFighterMove(t6State.p1, mvResolved);
       }
 
       if (e.code === 'ArrowRight') {
@@ -2786,7 +2955,8 @@
 
     if (T6_ATTACK_KEY_MAP[e.code] && !e.repeat) {
       e.preventDefault();
-      startFighterMove(t6State.p1, T6_ATTACK_KEY_MAP[e.code]);
+      const mvResolved = resolveMotionSpecialForP1(T6_ATTACK_KEY_MAP[e.code]);
+      startFighterMove(t6State.p1, mvResolved);
     }
   });
 
@@ -2885,9 +3055,10 @@
       spawnParticles(defender.x, 315 + defender.y, '#f5c451', 10);
       playSynthSound('step');
     } else {
-      // Impacto Limpio o Counter Hit!
+      // Impacto Limpio, Shatter Strike o Counter Hit!
       const isCounter = isDefenderAttacking;
-      const dmg = Math.round(mv.dmg * (isCounter ? 1.2 : 1.0));
+      const maxBoost = attacker.maxModeFrames > 0 ? 1.25 : 1.0;
+      const dmg = Math.round(mv.dmg * (isCounter ? 1.2 : 1.0) * maxBoost);
       defender.hp = Math.max(0, defender.hp - dmg);
       defender.state = 'HITSTUN';
       defender.stunFrames = mv.hitstun + (isCounter ? 5 : 0);
@@ -2911,24 +3082,24 @@
       t6State.hitstopFrames = mv.dmg >= 1200 ? 14 : 9;
       t6State.shakeFrames = mv.dmg >= 1200 ? 14 : 7;
       if (isCounter || mv.type === 'ULTIMATE' || mv.type === 'SUPER') {
-        t6State.impactInkFrames = 4;
+        t6State.impactInkFrames = 5;
       }
 
-      spawnParticles(defender.x, 305 + defender.y, '#ff2a54', 20);
+      spawnParticles(defender.x, 305 + defender.y, isCounter ? '#00e5ff' : '#ff1744', 22);
       playSynthSound(mv.dmg >= 1200 ? 'stinger' : 'hit');
 
       if (isCounter) {
         announceT6(
-          `💥 COUNTER HIT! (${attacker.comboCount} HITS — ${attacker.comboDamage} DMG)`,
-          '#ff2a54',
-          55,
-          `"¡UYYY! ¡Cruce violento en el mediocampo, lo anticipó con Counter Hit!"`,
-          `Impact Ink Shader (3f) + Hitstop ${t6State.hitstopFrames}f activados.`
+          `💥 SHATTER COUNTER! (${attacker.comboCount} HITS — ${attacker.comboDamage} DMG)`,
+          '#00e5ff',
+          58,
+          `"¡UYYY! ¡SHATTER COUNTER EN EL MEDIOCAMPO, LO ANTICIPÓ EN EL AIRE!"`,
+          `Impact Ink Shader (5f) + Hitstop ${t6State.hitstopFrames}f activados.`
         );
       } else if (attacker.comboCount >= 2) {
         announceT6(
           `🔥 ${attacker.comboCount} HIT COMBO! (${attacker.comboDamage} DMG)`,
-          '#ffe07d',
+          '#ffd740',
           45
         );
       }
@@ -2977,24 +3148,40 @@
         playSynthSound('desync');
       }
 
-      // Verificar K.O. / ¡GOOOOOOL! (en Modo Entrenamiento, P2/P1 no caen en KO y regeneran post-combo)
+      // Verificar K.O. / Round Win (Best of 3 en Versus/Torneo/Historia, sin K.O. en Training DUMMY)
       if (defender.hp <= 0) {
         if (t6SelAI.value === 'DUMMY') {
           defender.hp = 1;
-        } else {
+        } else if (t6State.roundTransitionTimer === 0 && !t6State.matchEnded) {
           defender.hp = 0;
           defender.state = 'KO';
-          t6State.impactInkFrames = 12;
-          t6State.hitstopFrames = 20;
-          announceT6(
-            `⚽🏆 ¡GOOOOOOOLAZO / K.O.! — GANA ${attacker.data.DisplayName.toUpperCase()}`,
-            '#00e676',
-            180,
-            `"¡GOOOOOOLAZO HISTÓRICO DE ${attacker.data.DisplayName.toUpperCase()}! ¡SE CAE EL ESTADIO ABAJO, SEÑORAS Y SEÑORES!"`,
-            'Presiona "⚔️ Revancha Inmediata" o cambia de Leyenda.'
-          );
-          playSynthSound('stinger');
-          showTab6VictoryOverlay(attacker, 'KO');
+          t6State.impactInkFrames = 14;
+          t6State.hitstopFrames = 22;
+          if (attacker.isP1) t6State.roundWinsP1++;
+          else t6State.roundWinsP2++;
+
+          if (t6State.roundWinsP1 >= 2 || t6State.roundWinsP2 >= 2) {
+            announceT6(
+              `🏆 ¡K.O. DEFINITIVO! — GANA ${attacker.data.DisplayName.toUpperCase()} (${t6State.roundWinsP1}-${t6State.roundWinsP2})`,
+              '#00e676',
+              180,
+              `"¡GOOOOOOLAZO HISTÓRICO DE ${attacker.data.DisplayName.toUpperCase()}! ¡CAMPEÓN EN EL MARCADOR!"`,
+              'Mostrando Veredicto Final Post-Partido.'
+            );
+            playSynthSound('stinger');
+            showTab6VictoryOverlay(attacker, 'KO');
+          } else {
+            t6State.currentRound++;
+            t6State.roundTransitionTimer = 85;
+            announceT6(
+              `💥 ¡K.O.! — ROUND PARA ${attacker.data.DisplayName.toUpperCase()} (${t6State.roundWinsP1}-${t6State.roundWinsP2})`,
+              '#ffd740',
+              85,
+              `"¡ATENCIÓN SEÑORES! ¡PRIMER PUNTO PARA ${attacker.data.DisplayName.toUpperCase()}! SE VIENE EL SIGUIENTE ROUND."`,
+              'Preparando siguiente Round KOF XV (Best of 3)...'
+            );
+            playSynthSound('stinger');
+          }
         }
       }
     }
@@ -3101,14 +3288,26 @@
     const dist = Math.abs(p1.x - p2.x);
     const r = Math.random();
 
+    // Ventana de reacción humana de la CPU entre ataques (evita spam frame-perfect)
+    if (p2.aiCooldown === undefined) p2.aiCooldown = 40;
+    const isBoss = mode === 'BOSS_VAR';
+    const origStart = startFighterMove;
+    const startFighterMoveAI = (fighter, key) => {
+      if (p2.aiCooldown > 0 && key !== 'GB') return false;
+      const ok = origStart(fighter, key);
+      if (ok) p2.aiCooldown = (isBoss ? 16 : 30) + Math.floor(Math.random() * (isBoss ? 14 : 28));
+      return ok;
+    };
+    if (p2.aiCooldown > 0) p2.aiCooldown--;
+
     // Si P1 está atacando de cerca, la IA puede bloquear o tirar Gambeta Parry / DP
     if (p1.state === 'STARTUP' || p1.state === 'ACTIVE') {
-      if (dist < 145 && r < 0.12) {
-        startFighterMove(p2, 'GB'); // Gambeta Parry
+      if (dist < 145 && r < 0.05) {
+        startFighterMoveAI(p2, 'GB'); // Gambeta Parry
         return;
       }
-      if (dist < 130 && r < 0.14) {
-        startFighterMove(p2, 'SP_623'); // Reversal DP
+      if (dist < 130 && r < 0.07 && p2.aiCooldown === 0) {
+        startFighterMoveAI(p2, 'SP_623'); // Reversal DP
         return;
       }
       if (r < 0.55) {
@@ -3119,31 +3318,35 @@
 
     // Comportamiento a distancia media/larga
     if (dist > 260) {
-      if (r < 0.035) {
-        startFighterMove(p2, mode === 'BOSS_VAR' ? 'SP_236' : 'SK');
+      if (r < 0.035 && p2.aiCooldown === 0) {
+        startFighterMoveAI(p2, mode === 'BOSS_VAR' ? 'SP_236' : 'SK');
       } else if (r < 0.07) {
         triggerFighterMovement(p2, 'DASH_F');
       } else {
         triggerFighterMovement(p2, p2.facingRight ? 'RIGHT' : 'LEFT');
       }
     } else if (dist > 115) {
-      if (p2.superMeter >= 3000 && r < 0.025) {
-        startFighterMove(p2, 'ULT_3');
-      } else if (p2.superMeter >= 1000 && r < 0.035) {
-        startFighterMove(p2, 'SUPER_1');
-      } else if (r < 0.05) {
-        startFighterMove(p2, 'MP');
-      } else if (r < 0.08) {
-        startFighterMove(p2, 'HP');
+      if (p2.aiCooldown > 0) {
+        if (r < 0.04) triggerFighterMovement(p2, p2.facingRight ? 'RIGHT' : 'LEFT');
+      } else if (p2.superMeter >= 3000 && r < 0.01) {
+        startFighterMoveAI(p2, 'ULT_3');
+      } else if (p2.superMeter >= 2000 && r < 0.012) {
+        startFighterMoveAI(p2, 'SUPER_1');
+      } else if (r < 0.04) {
+        startFighterMoveAI(p2, 'MP');
+      } else if (r < 0.06) {
+        startFighterMoveAI(p2, 'HP');
       } else if (r < 0.11) {
         triggerFighterMovement(p2, p2.facingRight ? 'RIGHT' : 'LEFT');
       }
     } else {
       // Corta distancia (Mix-up entre Jab, Command Grab y DP)
-      if (r < 0.06) startFighterMove(p2, 'LP');
-      else if (r < 0.10) startFighterMove(p2, 'SP_41236');
-      else if (r < 0.13) startFighterMove(p2, 'HP');
-      else if (r < 0.16) triggerFighterMovement(p2, 'DASH_B');
+      if (p2.aiCooldown > 0) {
+        if (r < 0.02) triggerFighterMovement(p2, 'DASH_B');
+      } else if (r < 0.06) startFighterMoveAI(p2, 'LP');
+      else if (r < 0.075) startFighterMoveAI(p2, 'SP_41236');
+      else if (r < 0.10) startFighterMoveAI(p2, 'HP');
+      else if (r < 0.12) triggerFighterMovement(p2, 'DASH_B');
     }
   }
 
@@ -3276,6 +3479,39 @@
     if (t6State.bannerTimer > 0) t6State.bannerTimer--;
     if (t6State.impactInkFrames > 0) t6State.impactInkFrames--;
     if (t6State.shakeFrames > 0) t6State.shakeFrames--;
+    if (t6State.climaxCutInFrames > 0) t6State.climaxCutInFrames--;
+
+    // Decaimiento suave de la barra roja de daño reciente (Trailing Red Damage KOF XV)
+    [p1, p2].forEach((f) => {
+      if (f.hpTrail > f.hp) {
+        f.hpTrail = Math.max(f.hp, f.hpTrail - Math.max(12, (f.hpTrail - f.hp) * 0.08));
+      } else {
+        f.hpTrail = f.hp;
+      }
+      if (f.maxModeFrames > 0) f.maxModeFrames--;
+    });
+
+    if (t6State.paused) {
+      renderTab6VersusCanvas();
+      return;
+    }
+
+    // Transición automática hacia el siguiente Round (Best of 3)
+    if (t6State.roundTransitionTimer > 0) {
+      t6State.roundTransitionTimer--;
+      if (t6State.roundTransitionTimer === 0 && !t6State.matchEnded) {
+        startTab6NextRound(true);
+      }
+      renderTab6VersusCanvas();
+      return;
+    }
+
+    // Guardar historial reciente de direcciones de P1 para comandos KOF XV (236, 623, 214)
+    const lastHist = t6State.dirHistory[t6State.dirHistory.length - 1];
+    if (!lastHist || lastHist.dir !== curDir) {
+      t6State.dirHistory.push({ dir: curDir, f: t6State.clockFrames || 0 });
+      if (t6State.dirHistory.length > 24) t6State.dirHistory.shift();
+    }
 
     // Congelamiento por Hitstop dramático
     if (t6State.hitstopFrames > 0) {
@@ -3290,9 +3526,18 @@
       t6State.timerFrames--;
       if (t6State.timerFrames === 0) {
         const winnerFighter = p1.hp >= p2.hp ? p1 : p2;
-        announceT6(`⏱️ ¡FINAL DEL TIEMPO REGLAMENTARIO! GANA ${winnerFighter.data.DisplayName.toUpperCase()}`, '#ffe07d', 160);
-        playSynthSound('stinger');
-        showTab6VictoryOverlay(winnerFighter, 'TIME');
+        if (winnerFighter.isP1) t6State.roundWinsP1++;
+        else t6State.roundWinsP2++;
+        if (t6State.roundWinsP1 >= 2 || t6State.roundWinsP2 >= 2) {
+          announceT6(`⏱️ ¡FINAL DEL TIEMPO! GANA ${winnerFighter.data.DisplayName.toUpperCase()}`, '#ffe07d', 160);
+          playSynthSound('stinger');
+          showTab6VictoryOverlay(winnerFighter, 'TIME');
+        } else {
+          t6State.currentRound++;
+          t6State.roundTransitionTimer = 85;
+          announceT6(`⏱️ ¡TIME OVER! PUNTO PARA ${winnerFighter.data.DisplayName.toUpperCase()} (${t6State.roundWinsP1}-${t6State.roundWinsP2})`, '#ffd740', 85);
+          playSynthSound('stinger');
+        }
       }
     }
 
@@ -3397,6 +3642,10 @@
       const target = pr.ownerIsP1 ? p2 : p1;
       const attacker = pr.ownerIsP1 ? p1 : p2;
 
+      if (target.state === 'KO' || t6State.roundTransitionTimer > 0 || t6State.matchEnded) {
+        t6State.projectiles.splice(i, 1);
+        continue;
+      }
       if (Math.abs(pr.x - target.x) < 42 && Math.abs(pr.y - (320 + target.y)) < 75) {
         applyHitOrBlock(attacker, target, pr.mv);
         t6State.projectiles.splice(i, 1);
@@ -4696,17 +4945,41 @@
         t6Ctx.shadowBlur = 0;
       });
 
-      // 4. Dibujar Partículas de Impacto
-      t6State.particles.forEach((pt) => {
+      // 4. Dibujar Partículas de Impacto KOF XV (Estrellas poligonales / Shatter Sparks)
+      t6State.particles.forEach((pt, idx) => {
+        t6Ctx.save();
+        t6Ctx.translate(pt.x, pt.y);
+        t6Ctx.rotate((idx * 0.7) + (t6State.clockFrames || 0) * 0.12);
         t6Ctx.fillStyle = pt.color;
         if (isSfumato) {
           t6Ctx.beginPath();
-          t6Ctx.arc(pt.x, pt.y, 3.8, 0, Math.PI * 2);
+          t6Ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
           t6Ctx.fill();
         } else {
-          t6Ctx.fillRect(pt.x - 3.5, pt.y - 3.5, 7, 7);
+          // Shatter spark poligonal diagonal estilo KOF XV
+          t6Ctx.beginPath();
+          t6Ctx.moveTo(-7, 0);
+          t6Ctx.lineTo(0, -3.5);
+          t6Ctx.lineTo(7, 0);
+          t6Ctx.lineTo(0, 3.5);
+          t6Ctx.closePath();
+          t6Ctx.fill();
         }
+        t6Ctx.restore();
       });
+
+      // 4.2. Banda LED Perimetral Animada de Estadio (CONMEBOL KOF XV)
+      const ledY = groundY + 12;
+      t6Ctx.fillStyle = 'rgba(5, 9, 20, 0.92)';
+      t6Ctx.fillRect(0, ledY, w, 16);
+      t6Ctx.fillStyle = t6State.inZoneB ? '#ff5252' : '#00e5ff';
+      t6Ctx.font = 'bold 10px Consolas, monospace';
+      const ledTxt = `★ LA COPA ETERNA XV • ${st.DisplayName.toUpperCase()} • SHATTER ALL EXPECTATIONS ★`;
+      const ledSpan = Math.ceil(t6Ctx.measureText(ledTxt).width) + 48;
+      const scrollOff = ((t6State.clockFrames || 0) * 2) % ledSpan;
+      for (let lx = -scrollOff; lx < w + ledSpan; lx += ledSpan) {
+        t6Ctx.fillText(ledTxt, lx, ledY + 11.5);
+      }
 
       // 4.5. Viñeta de Óleo Chiaroscuro y Craquelado Sutil de Lienzo en modo Renacimiento Sfumato
       if (isSfumato) {
@@ -4730,97 +5003,303 @@
     }
 
     // ========================================================================
-    // 5. HUD TELEVISIVO CONMEBOL (Barras de Vida, Gambeta, Reloj y Super)
+    // 5. HUD KOF XV PROFESIONAL (Retratos Inclinados, Trail Rojo, Orbes Bo3,
+    //    Hexágono Central 99s, Barra POWER MAX 0..3 Stocks & CLIMAX Cut-In)
     // ========================================================================
-    const hudY = 16;
-    const barW = 410;
+    const drawSlantedRect = (x, y, rw, rh, skew = -10) => {
+      t6Ctx.beginPath();
+      t6Ctx.moveTo(x - skew, y);
+      t6Ctx.lineTo(x + rw - skew, y);
+      t6Ctx.lineTo(x + rw, y + rh);
+      t6Ctx.lineTo(x, y + rh);
+      t6Ctx.closePath();
+    };
+
+    const hudY = 14;
+    const portSize = 54;
+    const barW = 376;
     const barH = 22;
+    const p1BarX = 76;
+    const p2BarX = w - 76 - barW;
 
-    // Fondo Barras de Vida P1 y P2
-    t6Ctx.fillStyle = '#111723';
-    t6Ctx.fillRect(45, hudY, barW, barH);
-    t6Ctx.fillRect(w - 45 - barW, hudY, barW, barH);
+    // 5A. Retratos Inclinados P1 (Izquierda) y P2 (Derecha)
+    const drawHudPortrait = (fighter, px, py, size, accentColor) => {
+      const pImg = getHudPortraitImg(fighter.data.Name);
+      t6Ctx.save();
+      drawSlantedRect(px, py, size, size, -7);
+      t6Ctx.fillStyle = '#070b18';
+      t6Ctx.fill();
+      t6Ctx.clip();
+      if (pImg && pImg.complete && pImg.naturalWidth > 0) {
+        if (!fighter.isP1) {
+          t6Ctx.translate(px + size / 2, py);
+          t6Ctx.scale(-1, 1);
+          t6Ctx.drawImage(pImg, -size / 2 - 4, 0, size + 8, size);
+        } else {
+          t6Ctx.drawImage(pImg, px - 4, py, size + 8, size);
+        }
+      }
+      t6Ctx.restore();
 
-    // Fill Vida P1 (Izquierda)
+      t6Ctx.save();
+      drawSlantedRect(px, py, size, size, -7);
+      t6Ctx.strokeStyle = accentColor;
+      t6Ctx.lineWidth = 2.5;
+      t6Ctx.stroke();
+      t6Ctx.restore();
+    };
+
+    drawHudPortrait(p1, 14, hudY, portSize, '#00e5ff');
+    drawHudPortrait(p2, w - 14 - portSize, hudY, portSize, '#ff1744');
+
+    // 5B. Barras de Vida Inclinadas KOF XV + Daño Reciente Rojo (hpTrail)
     const p1HpRatio = Math.max(0, p1.hp / p1.maxHp);
-    t6Ctx.fillStyle = p1HpRatio < 0.25 ? '#ff2a54' : '#00e676';
-    t6Ctx.fillRect(45 + barW * (1 - p1HpRatio), hudY, barW * p1HpRatio, barH);
-
-    // Fill Vida P2 (Derecha)
+    const p1TrailRatio = Math.max(p1HpRatio, Math.min(1, (p1.hpTrail || p1.hp) / p1.maxHp));
     const p2HpRatio = Math.max(0, p2.hp / p2.maxHp);
-    t6Ctx.fillStyle = p2HpRatio < 0.25 ? '#ff2a54' : '#00e676';
-    t6Ctx.fillRect(w - 45 - barW, hudY, barW * p2HpRatio, barH);
+    const p2TrailRatio = Math.max(p2HpRatio, Math.min(1, (p2.hpTrail || p2.hp) / p2.maxHp));
 
-    t6Ctx.strokeStyle = '#f5c451';
+    // Fondo P1 & P2
+    t6Ctx.fillStyle = 'rgba(7, 11, 24, 0.92)';
+    drawSlantedRect(p1BarX, hudY, barW, barH, -9);
+    t6Ctx.fill();
+    drawSlantedRect(p2BarX, hudY, barW, barH, 9);
+    t6Ctx.fill();
+
+    // Barra Roja de Daño Reciente (Red Damage Trail)
+    t6Ctx.fillStyle = '#ff1744';
+    if (p1TrailRatio > p1HpRatio) {
+      drawSlantedRect(p1BarX + barW * (1 - p1TrailRatio), hudY, barW * p1TrailRatio, barH, -9);
+      t6Ctx.fill();
+    }
+    if (p2TrailRatio > p2HpRatio) {
+      drawSlantedRect(p2BarX, hudY, barW * p2TrailRatio, barH, 9);
+      t6Ctx.fill();
+    }
+
+    // Relleno de Vida Principal (Gradiente KOF XV Cyan-Esmeralda / Crítico Crimson)
+    const p1Grad = t6Ctx.createLinearGradient(p1BarX, hudY, p1BarX + barW, hudY);
+    if (p1HpRatio < 0.25) {
+      p1Grad.addColorStop(0, '#ff1744');
+      p1Grad.addColorStop(1, '#ff9100');
+    } else {
+      p1Grad.addColorStop(0, '#00e5ff');
+      p1Grad.addColorStop(1, '#00e676');
+    }
+    t6Ctx.fillStyle = p1Grad;
+    drawSlantedRect(p1BarX + barW * (1 - p1HpRatio), hudY, barW * p1HpRatio, barH, -9);
+    t6Ctx.fill();
+
+    const p2Grad = t6Ctx.createLinearGradient(p2BarX, hudY, p2BarX + barW, hudY);
+    if (p2HpRatio < 0.25) {
+      p2Grad.addColorStop(0, '#ff9100');
+      p2Grad.addColorStop(1, '#ff1744');
+    } else {
+      p2Grad.addColorStop(0, '#00e676');
+      p2Grad.addColorStop(1, '#ffd740');
+    }
+    t6Ctx.fillStyle = p2Grad;
+    drawSlantedRect(p2BarX, hudY, barW * p2HpRatio, barH, 9);
+    t6Ctx.fill();
+
+    // Contorno metálico KOF XV
+    t6Ctx.strokeStyle = '#ffd740';
     t6Ctx.lineWidth = 2;
-    t6Ctx.strokeRect(45, hudY, barW, barH);
-    t6Ctx.strokeRect(w - 45 - barW, hudY, barW, barH);
+    drawSlantedRect(p1BarX, hudY, barW, barH, -9);
+    t6Ctx.stroke();
+    drawSlantedRect(p2BarX, hudY, barW, barH, 9);
+    t6Ctx.stroke();
 
-    // Textos de Vida y Nombres
+    // Nombres & HP sobre barra
     t6Ctx.fillStyle = '#ffffff';
-    t6Ctx.font = 'bold 12px Consolas, monospace';
-    t6Ctx.fillText(`${p1.data.DisplayName.toUpperCase()} (${p1.hp} / ${p1.maxHp} HP)`, 52, hudY + 15);
+    t6Ctx.font = 'italic 900 12px Segoe UI, sans-serif';
+    t6Ctx.textAlign = 'left';
+    t6Ctx.fillText(`${p1.data.DisplayName.toUpperCase()} • ${p1.hp}`, p1BarX + 12, hudY + 15.5);
     t6Ctx.textAlign = 'right';
-    t6Ctx.fillText(`${p2.data.DisplayName.toUpperCase()} (${p2.hp} / ${p2.maxHp} HP)`, w - 52, hudY + 15);
+    t6Ctx.fillText(`${p2.hp} • ${p2.data.DisplayName.toUpperCase()}`, p2BarX + barW - 12, hudY + 15.5);
     t6Ctx.textAlign = 'left';
 
-    // Barras de Gambeta / Stamina (Cian debajo de la barra de vida)
-    const gbW = 260;
-    t6Ctx.fillStyle = '#111723';
-    t6Ctx.fillRect(45, hudY + 27, gbW, 9);
-    t6Ctx.fillRect(w - 45 - gbW, hudY + 27, gbW, 9);
+    // 5C. Guard / Gambeta Gauge + Best-of-3 Round Win Orbs
+    const gbW = 240;
+    t6Ctx.fillStyle = 'rgba(7, 11, 24, 0.9)';
+    drawSlantedRect(p1BarX, hudY + 26, gbW, 8, -7);
+    t6Ctx.fill();
+    drawSlantedRect(p2BarX + barW - gbW, hudY + 26, gbW, 8, 7);
+    t6Ctx.fill();
 
     t6Ctx.fillStyle = '#00e5ff';
-    t6Ctx.fillRect(45, hudY + 27, gbW * (p1.gambeta / 1000), 9);
-    t6Ctx.fillRect(w - 45 - gbW * (p2.gambeta / 1000), hudY + 27, gbW * (p2.gambeta / 1000), 9);
+    drawSlantedRect(p1BarX, hudY + 26, gbW * (p1.gambeta / 1000), 8, -7);
+    t6Ctx.fill();
+    t6Ctx.fillStyle = '#ff5c8a';
+    drawSlantedRect(p2BarX + barW - gbW * (p2.gambeta / 1000), hudY + 26, gbW * (p2.gambeta / 1000), 8, 7);
+    t6Ctx.fill();
 
-    // Reloj Central de 99 Segundos (o ∞ en Modo Entrenamiento)
+    // Orbes de Victoria (2 Rounds para ganar)
+    for (let o = 0; o < 2; o++) {
+      const p1OrbX = p1BarX + barW - 14 - o * 20;
+      const p2OrbX = p2BarX + 14 + o * 20;
+      const orbY = hudY + 32;
+      t6Ctx.beginPath();
+      t6Ctx.arc(p1OrbX, orbY, 6, 0, Math.PI * 2);
+      t6Ctx.fillStyle = o < t6State.roundWinsP1 ? '#00e5ff' : 'rgba(255,255,255,0.14)';
+      t6Ctx.fill();
+      t6Ctx.strokeStyle = '#ffd740';
+      t6Ctx.lineWidth = 1.5;
+      t6Ctx.stroke();
+
+      t6Ctx.beginPath();
+      t6Ctx.arc(p2OrbX, orbY, 6, 0, Math.PI * 2);
+      t6Ctx.fillStyle = o < t6State.roundWinsP2 ? '#ff1744' : 'rgba(255,255,255,0.14)';
+      t6Ctx.fill();
+      t6Ctx.stroke();
+    }
+
+    // 5D. Reloj Hexagonal Central + Indicador ROUND X
     const secsLeft = Math.ceil(t6State.timerFrames / 60);
     const timerDisplay = t6SelAI.value === 'DUMMY' ? '∞' : String(secsLeft).padStart(2, '0');
-    t6Ctx.fillStyle = '#0c1018';
-    t6Ctx.fillRect(w / 2 - 42, hudY - 4, 84, 42);
-    t6Ctx.strokeStyle = '#f5c451';
-    t6Ctx.strokeRect(w / 2 - 42, hudY - 4, 84, 42);
-    t6Ctx.fillStyle = '#ffe07d';
-    t6Ctx.font = 'bold 24px Consolas, monospace';
+    const midX = w / 2;
+    t6Ctx.save();
+    t6Ctx.beginPath();
+    t6Ctx.moveTo(midX - 38, hudY - 2);
+    t6Ctx.lineTo(midX + 38, hudY - 2);
+    t6Ctx.lineTo(midX + 46, hudY + 21);
+    t6Ctx.lineTo(midX + 38, hudY + 44);
+    t6Ctx.lineTo(midX - 38, hudY + 44);
+    t6Ctx.lineTo(midX - 46, hudY + 21);
+    t6Ctx.closePath();
+    t6Ctx.fillStyle = '#070b18';
+    t6Ctx.fill();
+    t6Ctx.strokeStyle = '#ffd740';
+    t6Ctx.lineWidth = 2.5;
+    t6Ctx.stroke();
+    t6Ctx.restore();
+
+    t6Ctx.fillStyle = secsLeft <= 15 && t6SelAI.value !== 'DUMMY' ? '#ff5252' : '#ffffff';
+    t6Ctx.font = 'italic 900 26px Segoe UI Black, Impact, sans-serif';
     t6Ctx.textAlign = 'center';
-    t6Ctx.fillText(timerDisplay, w / 2, hudY + 25);
+    t6Ctx.fillText(timerDisplay, midX, hudY + 30);
 
-    // Barras Inferiores de Hinchada (Super Meter Nivel 1 a Nivel 3)
-    const supW = 340;
-    const supY = h - 26;
-    t6Ctx.fillStyle = '#0c1018';
-    t6Ctx.fillRect(45, supY, supW, 14);
-    t6Ctx.fillRect(w - 45 - supW, supY, supW, 14);
+    t6Ctx.fillStyle = '#00e5ff';
+    t6Ctx.font = 'bold 9.5px Consolas, monospace';
+    t6Ctx.fillText(`ROUND ${t6State.currentRound}`, midX, hudY + 56);
 
-    t6Ctx.fillStyle = p1.superMeter >= 3000 ? '#ffe07d' : '#f5c451';
-    t6Ctx.fillRect(45, supY, supW * (p1.superMeter / 3000), 14);
-    t6Ctx.fillStyle = p2.superMeter >= 3000 ? '#ffe07d' : '#f5c451';
-    t6Ctx.fillRect(w - 45 - supW * (p2.superMeter / 3000), supY, supW * (p2.superMeter / 3000), 14);
+    // 5E. Barras Inferiores POWER MAX KOF XV (0..3 Stocks + MAX MODE timer)
+    const supW = 345;
+    const supY = h - 30;
+    t6Ctx.fillStyle = 'rgba(7, 11, 24, 0.92)';
+    drawSlantedRect(36, supY, supW, 16, -9);
+    t6Ctx.fill();
+    drawSlantedRect(w - 36 - supW, supY, supW, 16, 9);
+    t6Ctx.fill();
 
-    t6Ctx.strokeStyle = '#f5c451';
-    t6Ctx.strokeRect(45, supY, supW, 14);
-    t6Ctx.strokeRect(w - 45 - supW, supY, supW, 14);
+    const p1PowRatio = p1.maxModeFrames > 0 ? p1.maxModeFrames / 420 : p1.superMeter / 3000;
+    const p2PowRatio = p2.maxModeFrames > 0 ? p2.maxModeFrames / 420 : p2.superMeter / 3000;
+
+    t6Ctx.fillStyle = p1.maxModeFrames > 0 ? '#ff9100' : (p1.superMeter >= 3000 ? '#ffd740' : '#00e5ff');
+    drawSlantedRect(36, supY, supW * p1PowRatio, 16, -9);
+    t6Ctx.fill();
+    t6Ctx.fillStyle = p2.maxModeFrames > 0 ? '#ff9100' : (p2.superMeter >= 3000 ? '#ffd740' : '#ff1744');
+    drawSlantedRect(w - 36 - supW * p2PowRatio, supY, supW * p2PowRatio, 16, 9);
+    t6Ctx.fill();
+
+    t6Ctx.strokeStyle = '#ffd740';
+    t6Ctx.lineWidth = 1.8;
+    drawSlantedRect(36, supY, supW, 16, -9);
+    t6Ctx.stroke();
+    drawSlantedRect(w - 36 - supW, supY, supW, 16, 9);
+    t6Ctx.stroke();
 
     t6Ctx.fillStyle = '#ffffff';
-    t6Ctx.font = 'bold 10.5px Consolas, monospace';
+    t6Ctx.font = 'italic 900 10.5px Segoe UI, sans-serif';
     t6Ctx.textAlign = 'left';
-    t6Ctx.fillText(`HINCHADA P1: ${Math.floor(p1.superMeter / 1000)}/3 NIVELES (${p1.superMeter})`, 50, supY + 11);
+    const p1Stocks = Math.floor(p1.superMeter / 1000);
+    t6Ctx.fillText(
+      p1.maxModeFrames > 0 ? `🔥 MAX MODE ACTIVO (${Math.ceil(p1.maxModeFrames / 60)}s)` : `POWER MAX [M] • ${p1Stocks}/3 STOCKS`,
+      48,
+      supY + 12
+    );
     t6Ctx.textAlign = 'right';
-    t6Ctx.fillText(`HINCHADA P2: ${Math.floor(p2.superMeter / 1000)}/3 NIVELES (${p2.superMeter})`, w - 50, supY + 11);
+    const p2Stocks = Math.floor(p2.superMeter / 1000);
+    t6Ctx.fillText(
+      p2.maxModeFrames > 0 ? `MAX MODE (${Math.ceil(p2.maxModeFrames / 60)}s) 🔥` : `${p2Stocks}/3 STOCKS • POWER MAX`,
+      w - 48,
+      supY + 12
+    );
 
-    // Banner Dinámico de Eventos ("COUNTER HIT!", "¡OOOO-LÉ!", "WALL BREAK!", "¡GOOOOOOL!")
-    if (t6State.bannerTimer > 0) {
-      t6Ctx.fillStyle = 'rgba(6, 8, 13, 0.82)';
-      t6Ctx.fillRect(w / 2 - 330, 125, 660, 44);
+    // 5F. Contador Gigante Inclinado de COMBO KOF XV
+    if (p1.comboCount >= 2) {
+      t6Ctx.save();
+      t6Ctx.fillStyle = '#ffd740';
+      t6Ctx.font = 'italic 900 34px Segoe UI Black, Impact, sans-serif';
+      t6Ctx.textAlign = 'left';
+      t6Ctx.shadowColor = '#00e5ff';
+      t6Ctx.shadowBlur = 12;
+      t6Ctx.fillText(`${p1.comboCount} HITS`, 38, 128);
+      t6Ctx.font = 'italic 800 13px Consolas, monospace';
+      t6Ctx.fillStyle = '#ffffff';
+      t6Ctx.fillText(`${p1.comboDamage} DAMAGE`, 42, 146);
+      t6Ctx.restore();
+    }
+    if (p2.comboCount >= 2) {
+      t6Ctx.save();
+      t6Ctx.fillStyle = '#ff1744';
+      t6Ctx.font = 'italic 900 34px Segoe UI Black, Impact, sans-serif';
+      t6Ctx.textAlign = 'right';
+      t6Ctx.shadowColor = '#ff5252';
+      t6Ctx.shadowBlur = 12;
+      t6Ctx.fillText(`${p2.comboCount} HITS`, w - 38, 128);
+      t6Ctx.font = 'italic 800 13px Consolas, monospace';
+      t6Ctx.fillStyle = '#ffffff';
+      t6Ctx.fillText(`${p2.comboDamage} DAMAGE`, w - 42, 146);
+      t6Ctx.restore();
+    }
+
+    // 5G. CLIMAX / SUPER Diagonal Portrait Cut-In Banner
+    if (t6State.climaxCutInFrames > 0 && t6State.climaxFighterCode) {
+      const cutAlpha = Math.min(1, t6State.climaxCutInFrames / 10);
+      t6Ctx.save();
+      t6Ctx.globalAlpha = cutAlpha;
+      t6Ctx.fillStyle = 'rgba(4, 8, 22, 0.88)';
+      t6Ctx.fillRect(0, 142, w, 106);
+
+      t6Ctx.strokeStyle = '#00e5ff';
+      t6Ctx.lineWidth = 3;
+      t6Ctx.beginPath();
+      t6Ctx.moveTo(0, 142);
+      t6Ctx.lineTo(w, 142);
+      t6Ctx.moveTo(0, 248);
+      t6Ctx.lineTo(w, 248);
+      t6Ctx.stroke();
+
+      const cImg = getHudPortraitImg(t6State.climaxFighterCode);
+      if (cImg && cImg.complete && cImg.naturalWidth > 0) {
+        t6Ctx.drawImage(cImg, 45, 144, 102, 102);
+      }
+
+      t6Ctx.fillStyle = '#ffd740';
+      t6Ctx.font = 'italic 900 28px Segoe UI Black, Impact, sans-serif';
+      t6Ctx.textAlign = 'center';
+      t6Ctx.fillText(`⚡ ${t6State.climaxMoveName} ⚡`, midX + 35, 196);
+      t6Ctx.fillStyle = '#00e5ff';
+      t6Ctx.font = 'bold 13px Consolas, monospace';
+      t6Ctx.fillText(`${t6State.climaxFighterName} • CLIMAX ART DESATADO`, midX + 35, 222);
+      t6Ctx.restore();
+    }
+
+    // Banner Dinámico de Eventos ("ROUND 1 — READY... GO!", "SHATTER COUNTER!", "WALL BREAK!")
+    if (t6State.bannerTimer > 0 && t6State.climaxCutInFrames <= 0) {
+      t6Ctx.save();
+      drawSlantedRect(midX - 330, 118, 660, 42, -12);
+      t6Ctx.fillStyle = 'rgba(5, 8, 20, 0.88)';
+      t6Ctx.fill();
       t6Ctx.strokeStyle = t6State.bannerColor;
-      t6Ctx.lineWidth = 2;
-      t6Ctx.strokeRect(w / 2 - 330, 125, 660, 44);
+      t6Ctx.lineWidth = 2.5;
+      t6Ctx.stroke();
 
       t6Ctx.fillStyle = t6State.bannerColor;
-      t6Ctx.font = 'bold 18px Segoe UI, sans-serif';
+      t6Ctx.font = 'italic 900 18px Segoe UI, sans-serif';
       t6Ctx.textAlign = 'center';
-      t6Ctx.fillText(t6State.bannerText, w / 2, 153);
+      t6Ctx.fillText(t6State.bannerText, midX, 145);
+      t6Ctx.restore();
     }
 
     t6Ctx.textAlign = 'left';
@@ -6179,10 +6658,14 @@
       } else {
         t6SelAI.value = 'CPU_PRO';
       }
+      t6State.fullscreenPlay = params.play === '1';
       resetTab6Match();
     } else if (tabPart === 'tab7') {
+      setTab6Fullscreen(false);
       updateTab7InspectorUI();
       renderTab7Studio3D();
+    } else {
+      setTab6Fullscreen(false);
     }
   }
 

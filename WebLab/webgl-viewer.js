@@ -221,6 +221,7 @@
   // --------------------------------------------------------------------------
   const MESH_VERT_SRC = `#version 300 es
   precision highp float;
+  precision highp int;
 
   layout(location = 0) in vec3 aPosition;
   layout(location = 1) in vec3 aNormal;
@@ -290,6 +291,7 @@
 
   const MESH_FRAG_SRC = `#version 300 es
   precision highp float;
+  precision highp int;
 
   in vec3 vWorldPos;
   in vec3 vNormal;
@@ -366,15 +368,15 @@
       rimPow = 2.8;
       rimStrength = 0.38;
     } else {
-      // Street-Ink AAA (Stadium floodlight + cool hemisphere bounce + crisp cyan rim)
-      keyDir = normalize(vec3(-0.45, 0.88, 0.68));
-      keyColor = vec3(1.02, 1.06, 1.14);
-      fillColor = vec3(0.18, 0.26, 0.38);
-      skyAmbient = vec3(0.22, 0.27, 0.36);
-      groundAmbient = vec3(0.10, 0.13, 0.18);
-      rimColor = vec3(0.18, 0.92, 1.0);
-      rimPow = 2.4;
-      rimStrength = 0.44;
+      // KOF XV Street-Ink AAA (Crisp stadium spotlights, high-contrast cel specular & electric cyan/magenta rim)
+      keyDir = normalize(vec3(-0.42, 0.90, 0.72));
+      keyColor = vec3(1.12, 1.14, 1.22);
+      fillColor = vec3(0.22, 0.30, 0.46);
+      skyAmbient = vec3(0.20, 0.28, 0.40);
+      groundAmbient = vec3(0.08, 0.11, 0.18);
+      rimColor = vec3(0.08, 0.94, 1.0);
+      rimPow = 2.1;
+      rimStrength = 0.62;
     }
 
     float hemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
@@ -384,14 +386,15 @@
     float nDotFill = max(dot(N, fillDir), 0.0);
     vec3 H = normalize(keyDir + V);
     float rough = clamp(uRoughness, 0.06, 1.0);
-    float specPower = mix(96.0, 12.0, rough);
-    float specMask = mix(0.16, 0.75, uMetallic) * (1.0 - rough * 0.62);
+    float specPower = mix(96.0, 14.0, rough);
+    float specMask = mix(0.20, 0.82, uMetallic) * (1.0 - rough * 0.58);
     float spec = pow(max(dot(N, H), 0.0), specPower) * specMask;
     float rim = pow(1.0 - ndotv, rimPow);
 
-    // Subtle stepped ink shadow accent in Street-Ink or SMEAR mode
+    // KOF XV crisp multi-band cel contrast + dramatic specular kick in Street-Ink / SMEAR mode
     if (uLightingMode == 1 || uRenderMode == 3) {
-      nDotL = mix(nDotL, floor(nDotL * 3.5 + 0.35) / 3.5, 0.38);
+      nDotL = mix(nDotL, floor(nDotL * 4.0 + 0.4) / 4.0, 0.44);
+      spec = mix(spec, smoothstep(0.32, 0.38, spec) * 0.65, 0.45);
     }
 
     vec3 lit =
@@ -410,6 +413,7 @@
 
   const LINE_VERT_SRC = `#version 300 es
   precision highp float;
+  precision highp int;
   layout(location = 0) in vec3 aPosition;
   uniform mat4 uMVP;
   uniform float uPointSize;
@@ -420,6 +424,7 @@
 
   const LINE_FRAG_SRC = `#version 300 es
   precision highp float;
+  precision highp int;
   uniform vec4 uColor;
   out vec4 fragColor;
   void main() {

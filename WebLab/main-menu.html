@@ -3,709 +3,931 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LA COPA ETERNA: SANGRE Y POTRERO — Menú Principal AAA & VS Screen</title>
-  <link rel="stylesheet" href="styles.css" />
+  <title>THE KING OF FOOTBALL XV — LA COPA ETERNA</title>
   <style>
     :root {
-      --sfumato-gold: #d4a347;
-      --sfumato-gold-bright: #ffe299;
-      --sfumato-crimson: #9e2222;
-      --sfumato-wood: #1c120a;
-      --sfumato-panel: rgba(20, 14, 9, 0.88);
-      --sfumato-border: rgba(212, 163, 71, 0.55);
-      --menu-font-display: 'Georgia', 'Times New Roman', serif;
+      --kof-bg: #050812;
+      --kof-surface: rgba(11, 17, 34, 0.88);
+      --kof-surface-solid: #0b1122;
+      --kof-cyan: #00e5ff;
+      --kof-cyan-soft: rgba(0, 229, 255, 0.22);
+      --kof-crimson: #ff1744;
+      --kof-magenta: #ff2e7a;
+      --kof-gold: #ffd740;
+      --kof-text: #f3f7ff;
+      --kof-muted: #8fa3c7;
+      --font-display: 'Segoe UI Black', 'Impact', 'Arial Black', sans-serif;
+      --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Consolas', 'Cascadia Code', monospace;
     }
 
-    body.theme-street-ink {
-      --sfumato-gold: #00e5ff;
-      --sfumato-gold-bright: #00e676;
-      --sfumato-crimson: #ff2a54;
-      --sfumato-wood: #060911;
-      --sfumato-panel: rgba(11, 16, 26, 0.9);
-      --sfumato-border: rgba(0, 229, 255, 0.55);
-      --menu-font-display: 'Segoe UI', system-ui, sans-serif;
+    body.gold-mode {
+      --kof-cyan: #ffd740;
+      --kof-cyan-soft: rgba(255, 215, 64, 0.22);
+      --kof-crimson: #ff5252;
+      --kof-gold: #00e5ff;
     }
 
-    body {
+    * {
+      box-sizing: border-box;
       margin: 0;
       padding: 0;
+    }
+
+    html, body {
       min-height: 100vh;
+      background: var(--kof-bg);
+      color: var(--kof-text);
+      font-family: var(--font-sans);
       overflow-x: hidden;
-      background-color: #0d0805;
-      color: #f4e8d1;
-      font-family: var(--font-ui);
-      position: relative;
       user-select: none;
     }
 
-    /* Fondo heroico con Key Art y viñeta Chiaroscuro Da Vinci */
-    .hero-bg {
+    /* KOF XV Dynamic Shatter Glass + Stadium Background */
+    .kof-bg-backdrop {
       position: fixed;
       inset: 0;
-      background-image: url('../Assets/ConceptArt/LaCopaEterna_KeyArt_Renaissance.jpg');
+      z-index: 0;
+      background:
+        radial-gradient(circle at 74% 38%, rgba(0, 229, 255, 0.19) 0%, transparent 45%),
+        radial-gradient(circle at 18% 82%, rgba(255, 23, 68, 0.16) 0%, transparent 48%),
+        linear-gradient(125deg, #040710 0%, #091229 48%, #10081c 100%);
+    }
+
+    .kof-bg-image {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-image: url('../Assets/ConceptArt/LaCopaEterna_KeyArt_RosterClash.jpg');
       background-size: cover;
       background-position: center;
-      filter: sepia(0.38) contrast(1.12) brightness(0.45);
-      transform: scale(1.03);
-      transition: filter 0.5s ease, background-image 0.4s ease;
-      z-index: 0;
+      opacity: 0.14;
+      filter: contrast(1.25) saturate(1.15);
+      pointer-events: none;
     }
 
-    body.theme-street-ink .hero-bg {
-      filter: saturate(1.3) contrast(1.18) brightness(0.42);
-    }
-
-    .chiaroscuro-vignette {
+    .kof-grid-overlay {
       position: fixed;
       inset: 0;
-      background:
-        radial-gradient(circle at 72% 45%, rgba(212, 163, 71, 0.12) 0%, rgba(16, 10, 5, 0.82) 65%, rgba(6, 4, 2, 0.96) 100%),
-        linear-gradient(90deg, rgba(12, 8, 4, 0.95) 0%, rgba(18, 12, 6, 0.72) 45%, rgba(12, 8, 4, 0.88) 100%);
-      pointer-events: none;
       z-index: 1;
-    }
-
-    /* Textura sutil de craquelado / lienzo al óleo */
-    .canvas-grain {
-      position: fixed;
-      inset: 0;
       background-image:
-        repeating-linear-gradient(0deg, rgba(255, 225, 160, 0.018) 0px, rgba(255, 225, 160, 0.018) 1px, transparent 1px, transparent 3px),
-        repeating-linear-gradient(90deg, rgba(255, 225, 160, 0.015) 0px, rgba(255, 225, 160, 0.015) 1px, transparent 1px, transparent 4px);
+        linear-gradient(rgba(0, 229, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 23, 68, 0.04) 1px, transparent 1px);
+      background-size: 56px 56px;
+      transform: perspective(700px) rotateX(22deg) scale(1.15);
+      transform-origin: center bottom;
+      opacity: 0.55;
       pointer-events: none;
-      z-index: 2;
     }
 
-    #embers-canvas {
+    /* Huge KOF XV Diagonal Accent Ribbon behind everything */
+    .kof-slash-ribbon {
+      position: fixed;
+      top: -15%;
+      right: 12%;
+      width: 34vw;
+      height: 140vh;
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.09), rgba(255, 23, 68, 0.12), transparent);
+      border-left: 2px solid rgba(0, 229, 255, 0.25);
+      border-right: 2px solid rgba(255, 23, 68, 0.25);
+      transform: skewX(-16deg);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    #shatter-canvas {
       position: fixed;
       inset: 0;
-      width: 100%;
-      height: 100%;
+      z-index: 2;
       pointer-events: none;
-      z-index: 3;
     }
 
-    /* Barra Superior del Menú Principal */
-    .menu-topbar {
+    /* Top KOF XV Utility Bar */
+    .kof-topbar {
       position: relative;
       z-index: 10;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      padding: 14px 32px;
-      background: linear-gradient(180deg, rgba(15, 10, 6, 0.95) 0%, rgba(15, 10, 6, 0.4) 100%);
-      border-bottom: 1px solid var(--sfumato-border);
+      justify-content: space-between;
+      padding: 12px 34px;
+      background: linear-gradient(90deg, rgba(6, 10, 24, 0.96), rgba(14, 22, 46, 0.9), rgba(6, 10, 24, 0.96));
+      border-bottom: 2px solid rgba(0, 229, 255, 0.45);
+      box-shadow: 0 6px 28px rgba(0, 0, 0, 0.75);
       flex-wrap: wrap;
       gap: 12px;
     }
 
-    .crest-badge {
+    .kof-brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
     }
 
-    .crest-medallion {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: radial-gradient(circle, #ffe299 0%, #b8860b 70%, #4a3000 100%);
-      border: 2px solid #fff0c2;
-      box-shadow: 0 0 18px rgba(212, 163, 71, 0.65);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--menu-font-display);
-      font-weight: 900;
-      font-size: 18px;
-      color: #1a0f05;
-    }
-
-    /* Contenedor Principal Izquierda (Menú) + Derecha (Escaparate / Códice de Arte) */
-    .menu-stage {
-      position: relative;
-      z-index: 10;
-      max-width: 1560px;
-      margin: 0 auto;
-      padding: 28px 36px 40px;
-      display: grid;
-      grid-template-columns: 540px 1fr;
-      gap: 36px;
-      align-items: center;
-      min-height: calc(100vh - 135px);
-    }
-
-    @media (max-width: 1120px) {
-      .menu-stage {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .title-monument h1 {
-      font-family: var(--menu-font-display);
-      font-size: 2.55rem;
-      font-weight: 900;
-      letter-spacing: 2px;
-      line-height: 1.08;
-      text-transform: uppercase;
-      color: var(--sfumato-gold-bright);
-      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.9), 0 0 22px rgba(212, 163, 71, 0.35);
-      margin-bottom: 6px;
-    }
-
-    .title-monument .subtitle-latin {
-      font-family: var(--menu-font-display);
+    .kof-xv-emblem {
+      background: linear-gradient(135deg, var(--kof-cyan), #0077ff 55%, var(--kof-crimson));
+      color: #040812;
+      font-family: var(--font-display);
       font-style: italic;
-      font-size: 1.02rem;
-      color: #d6bfa0;
-      letter-spacing: 0.8px;
-      margin-bottom: 20px;
+      font-weight: 900;
+      font-size: 20px;
+      padding: 6px 14px;
+      transform: skewX(-14deg);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 22px rgba(0, 229, 255, 0.65);
+      letter-spacing: 1px;
     }
 
-    /* Lista de Opciones Interactivas con Marco de Tabla de Álamo Renacentista */
-    .menu-list {
+    .kof-xv-emblem span {
+      display: inline-block;
+      transform: skewX(14deg);
+    }
+
+    .kof-brand-title {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 16px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+
+    .kof-brand-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--kof-cyan);
+      letter-spacing: 0.7px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .skew-btn {
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(14, 22, 46, 0.9);
+      color: #eef5ff;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      padding: 7px 16px;
+      transform: skewX(-12deg);
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .skew-btn > * {
+      transform: skewX(12deg);
+      display: inline-block;
+    }
+
+    .skew-btn.cyan { border-color: var(--kof-cyan); color: var(--kof-cyan); }
+    .skew-btn.gold { border-color: var(--kof-gold); color: var(--kof-gold); }
+    .skew-btn.crimson {
+      background: linear-gradient(135deg, #c62828, var(--kof-crimson));
+      border-color: #ff8a80;
+      color: #fff;
+    }
+
+    .skew-btn:hover {
+      transform: skewX(-12deg) translateY(-2px);
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.45);
+      background: rgba(0, 229, 255, 0.16);
+      color: #ffffff;
+    }
+
+    /* Main KOF XV Two-Column Arena Layout */
+    .kof-stage {
+      position: relative;
+      z-index: 6;
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 20px 34px 72px;
+      display: grid;
+      grid-template-columns: 470px 1fr;
+      gap: 32px;
+      align-items: center;
+      min-height: calc(100vh - 115px);
+    }
+
+    /* Left Column: Iconic KOF XV Skewed Title + Stacked Polygon Blades */
+    .kof-menu-col {
       display: flex;
       flex-direction: column;
-      gap: 11px;
+      gap: 18px;
     }
 
-    .menu-item {
+    .kof-hero-lockup {
+      padding-left: 8px;
+    }
+
+    .kof-tag-pill {
+      display: inline-block;
+      background: linear-gradient(90deg, var(--kof-crimson), #ff6d00);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 1.8px;
+      padding: 4px 14px;
+      transform: skewX(-14deg);
+      margin-bottom: 10px;
+      box-shadow: 0 0 16px rgba(255, 23, 68, 0.55);
+    }
+
+    .kof-tag-pill span {
+      display: inline-block;
+      transform: skewX(14deg);
+    }
+
+    .kof-main-title {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: clamp(2.3rem, 3.8vw, 3.35rem);
+      line-height: 0.94;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      background: linear-gradient(180deg, #ffffff 10%, #d2eeff 52%, var(--kof-cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 5px 18px rgba(0, 229, 255, 0.35));
+    }
+
+    .kof-main-sub {
+      margin-top: 6px;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 1.05rem;
+      letter-spacing: 3px;
+      color: var(--kof-gold);
+      text-transform: uppercase;
+      text-shadow: 0 0 14px rgba(255, 215, 64, 0.45);
+    }
+
+    .kof-blades-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-left: 8px;
+    }
+
+    .kof-blade {
       position: relative;
-      background: var(--sfumato-panel);
-      border: 1px solid rgba(212, 163, 71, 0.32);
-      border-left: 5px solid var(--sfumato-gold);
-      border-radius: 8px;
-      padding: 14px 18px;
-      cursor: pointer;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
-      overflow: hidden;
+      padding: 11px 22px;
+      background: linear-gradient(95deg, rgba(13, 21, 43, 0.92), rgba(10, 15, 32, 0.78));
+      border-left: 5px solid rgba(0, 229, 255, 0.35);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      clip-path: polygon(10px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+      cursor: pointer;
+      text-decoration: none;
+      color: var(--kof-text);
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .menu-item::before {
+    .kof-blade::after {
       content: '';
       position: absolute;
       inset: 0;
-      background: linear-gradient(90deg, rgba(212, 163, 71, 0.22) 0%, transparent 75%);
-      opacity: 0;
-      transition: opacity 0.2s ease;
+      background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.14) 50%, transparent 80%);
+      transform: translateX(-110%);
+      transition: transform 0.45s ease;
+      pointer-events: none;
     }
 
-    .menu-item:hover,
-    .menu-item.focused {
-      transform: translateX(10px) scale(1.01);
-      border-color: var(--sfumato-gold-bright);
-      border-left-width: 8px;
-      border-left-color: var(--sfumato-crimson);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85), 0 0 22px rgba(212, 163, 71, 0.32);
+    .kof-blade:hover::after,
+    .kof-blade.active::after {
+      transform: translateX(110%);
     }
 
-    .menu-item:hover::before,
-    .menu-item.focused::before {
-      opacity: 1;
+    .kof-blade:hover,
+    .kof-blade.active {
+      transform: translateX(14px) scale(1.02);
+      background: linear-gradient(95deg, rgba(0, 229, 255, 0.28), rgba(19, 32, 68, 0.96) 55%, rgba(255, 23, 68, 0.24));
+      border-left: 6px solid var(--kof-cyan);
+      box-shadow: 0 8px 26px rgba(0, 229, 255, 0.26);
     }
 
-    .mi-left {
-      position: relative;
-      z-index: 2;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
+    .kof-blade.boss-blade {
+      border-left-color: rgba(255, 23, 68, 0.65);
     }
 
-    .mi-title {
-      font-family: var(--menu-font-display);
-      font-size: 1.15rem;
-      font-weight: 800;
-      color: #fff6e0;
-      letter-spacing: 0.7px;
+    .kof-blade.boss-blade.active,
+    .kof-blade.boss-blade:hover {
+      background: linear-gradient(95deg, rgba(255, 23, 68, 0.36), rgba(36, 10, 26, 0.96));
+      border-left-color: var(--kof-crimson);
+      box-shadow: 0 8px 26px rgba(255, 23, 68, 0.35);
+    }
+
+    .blade-left {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 12px;
     }
 
-    .mi-desc {
-      font-size: 0.8rem;
-      color: #bcae96;
-      font-family: var(--font-ui);
+    .blade-icon {
+      font-size: 1.2rem;
+      width: 26px;
+      text-align: center;
     }
 
-    .mi-arrow {
-      position: relative;
-      z-index: 2;
+    .blade-title {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+
+    .blade-sub {
+      font-size: 11px;
+      color: var(--kof-muted);
+      margin-top: 1px;
+    }
+
+    .blade-badge {
       font-family: var(--font-mono);
-      font-size: 0.85rem;
-      color: var(--sfumato-gold-bright);
-      background: rgba(0, 0, 0, 0.45);
-      border: 1px solid var(--sfumato-border);
-      padding: 4px 10px;
-      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3px 9px;
+      transform: skewX(-12deg);
+      background: rgba(0, 229, 255, 0.14);
+      border: 1px solid rgba(0, 229, 255, 0.55);
+      color: var(--kof-cyan);
+      letter-spacing: 0.6px;
     }
 
-    /* Panel Derecho: Marco Renacentista de Vista Previa Dinámica */
-    .showcase-frame {
-      background: var(--sfumato-panel);
-      border: 2px solid var(--sfumato-border);
-      border-radius: 12px;
-      padding: 16px;
-      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.85), inset 0 0 30px rgba(212, 163, 71, 0.14);
+    .blade-badge.crimson {
+      background: rgba(255, 23, 68, 0.2);
+      border-color: var(--kof-crimson);
+      color: #ff8a9b;
+    }
+
+    .blade-badge.gold {
+      background: rgba(255, 215, 64, 0.16);
+      border-color: var(--kof-gold);
+      color: var(--kof-gold);
+    }
+
+    /* Right Column: KOF XV Layered Full-Body Fighter Render + Stats Prism */
+    .kof-showcase-col {
+      position: relative;
+      background: linear-gradient(155deg, rgba(11, 18, 38, 0.88), rgba(6, 10, 22, 0.94));
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      clip-path: polygon(22px 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%, 0 22px);
+      padding: 18px 22px;
+      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.82), inset 0 0 42px rgba(0, 229, 255, 0.08);
       display: flex;
       flex-direction: column;
       gap: 14px;
-      position: relative;
     }
 
-    .showcase-art-wrap {
+    .showcase-stage {
       position: relative;
-      width: 100%;
       height: 430px;
-      border-radius: 8px;
       overflow: hidden;
-      border: 1px solid rgba(255, 226, 153, 0.35);
-      background: #090604;
+      background:
+        radial-gradient(circle at 60% 42%, rgba(0, 229, 255, 0.22), transparent 58%),
+        radial-gradient(circle at 30% 75%, rgba(255, 23, 68, 0.22), transparent 55%),
+        linear-gradient(180deg, #091126 0%, #050812 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
     }
 
-    .showcase-art-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: transform 0.6s ease, opacity 0.25s ease;
-    }
-
-    .showcase-art-wrap:hover img {
-      transform: scale(1.03);
-    }
-
-    .showcase-overlay-tag {
+    /* Slanted background stripes inside the fighter stage */
+    .showcase-stage::before {
+      content: '';
       position: absolute;
-      top: 14px;
-      left: 14px;
-      background: rgba(15, 10, 5, 0.88);
-      border: 1px solid var(--sfumato-gold);
-      color: var(--sfumato-gold-bright);
+      top: -20%;
+      right: 14%;
+      width: 48%;
+      height: 140%;
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.12), rgba(255, 23, 68, 0.18));
+      transform: skewX(-16deg);
+      border-left: 2px solid rgba(0, 229, 255, 0.45);
+      border-right: 2px solid rgba(255, 23, 68, 0.4);
+    }
+
+    .showcase-bg-name {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: clamp(2.8rem, 5vw, 4.4rem);
+      line-height: 0.9;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.055);
+      text-align: right;
+      pointer-events: none;
+      letter-spacing: 2px;
+    }
+
+    .showcase-render {
+      position: absolute;
+      right: 4%;
+      bottom: -8px;
+      height: 102%;
+      width: auto;
+      max-width: 72%;
+      object-fit: contain;
+      filter: drop-shadow(-10px 14px 26px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 22px rgba(0, 229, 255, 0.32));
+      transition: transform 0.35s ease, opacity 0.25s ease;
+    }
+
+    .showcase-stage:hover .showcase-render {
+      transform: scale(1.03) translateY(-4px);
+    }
+
+    .showcase-portrait-inset {
+      position: absolute;
+      left: 20px;
+      top: 20px;
+      width: 86px;
+      height: 86px;
+      border: 2px solid var(--kof-cyan);
+      transform: skewX(-10deg);
+      overflow: hidden;
+      background: #070b18;
+      box-shadow: 0 0 20px rgba(0, 229, 255, 0.45);
+    }
+
+    .showcase-portrait-inset img {
+      width: 118%;
+      height: 118%;
+      object-fit: cover;
+      transform: skewX(10deg) translateX(-7%);
+    }
+
+    .showcase-info-panel {
+      position: absolute;
+      left: 20px;
+      bottom: 20px;
+      max-width: 55%;
+      background: linear-gradient(95deg, rgba(6, 10, 22, 0.94), rgba(6, 10, 22, 0.72));
+      border-left: 4px solid var(--kof-gold);
+      padding: 12px 18px;
+      clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+    }
+
+    .showcase-country {
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 800;
-      padding: 5px 11px;
-      border-radius: 4px;
-      letter-spacing: 0.8px;
+      color: var(--kof-cyan);
+      letter-spacing: 1px;
+      text-transform: uppercase;
     }
 
-    .showcase-caption {
+    .showcase-fighter-name {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 2rem;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.05;
+      text-transform: uppercase;
+      margin: 2px 0 4px;
+    }
+
+    .showcase-fighter-desc {
+      font-size: 0.85rem;
+      color: #c5d6f0;
+      line-height: 1.35;
+    }
+
+    .showcase-thumb-row {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 6px;
+    }
+
+    .hero-chip {
+      height: 48px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 229, 255, 0.28);
+      background: #091022;
+      transform: skewX(-10deg);
+      cursor: pointer;
+      opacity: 0.65;
+      transition: all 0.16s ease;
+    }
+
+    .hero-chip img {
+      width: 116%;
+      height: 116%;
+      object-fit: cover;
+      transform: skewX(10deg) translateX(-6%);
+    }
+
+    .hero-chip.active,
+    .hero-chip:hover {
+      opacity: 1;
+      border-color: var(--kof-cyan);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.55);
+      transform: skewX(-10deg) translateY(-2px);
+    }
+
+    /* Bottom Arcade Controller Bar */
+    .kof-footer-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 12;
+      background: rgba(5, 8, 18, 0.94);
+      border-top: 1px solid rgba(0, 229, 255, 0.35);
+      padding: 8px 34px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 14px;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--kof-muted);
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .ctrl-keys {
+      display: flex;
+      gap: 18px;
       flex-wrap: wrap;
     }
 
-    .showcase-caption h2 {
-      font-family: var(--menu-font-display);
-      font-size: 1.3rem;
-      color: var(--sfumato-gold-bright);
-      margin-bottom: 3px;
-    }
-
-    .showcase-caption p {
-      font-size: 0.88rem;
-      color: #cbbba2;
-    }
-
-    /* Mini tira de miniaturas de las 9 obras verificadas */
-    .thumb-strip {
-      display: grid;
-      grid-template-columns: repeat(9, 1fr);
-      gap: 7px;
-    }
-
-    .thumb-card {
-      height: 56px;
-      border-radius: 6px;
-      overflow: hidden;
-      border: 1px solid rgba(212, 163, 71, 0.3);
-      cursor: pointer;
-      opacity: 0.65;
-      transition: all 0.18s ease;
-    }
-
-    .thumb-card.active,
-    .thumb-card:hover {
-      opacity: 1;
-      border-color: var(--sfumato-gold-bright);
-      transform: translateY(-2px);
-      box-shadow: 0 0 12px rgba(212, 163, 71, 0.55);
-    }
-
-    .thumb-card img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+    .key-cap {
+      display: inline-block;
+      background: rgba(0, 229, 255, 0.16);
+      border: 1px solid var(--kof-cyan);
+      color: #ffffff;
+      font-weight: 800;
+      padding: 1px 7px;
+      margin-right: 5px;
+      transform: skewX(-10deg);
     }
 
     /* ========================================================================
-       OVERLAY ANIMADO DE PANTALLA "VS SCREEN" Y "BOSS INTRO"
+       KOF XV SHATTER VS CLASH SPLASH OVERLAY
        ======================================================================== */
     .vs-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(6, 4, 2, 0.96);
+      background: rgba(4, 7, 16, 0.96);
       backdrop-filter: blur(8px);
       z-index: 999;
       display: none;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 24px;
-      animation: fadeIn 0.25s ease-out;
     }
 
     .vs-overlay.active {
       display: flex;
     }
 
-    .vs-stage-card {
+    .vs-card {
       position: relative;
       width: 100%;
       max-width: 1180px;
-      border: 3px solid var(--sfumato-gold-bright);
-      border-radius: 14px;
+      border: 2px solid var(--kof-cyan);
+      background: #070b18;
+      box-shadow: 0 0 80px rgba(0, 229, 255, 0.35), 0 0 90px rgba(255, 23, 68, 0.25);
       overflow: hidden;
-      background: #0c0805;
-      box-shadow: 0 0 70px rgba(212, 163, 71, 0.45), 0 25px 70px rgba(0, 0, 0, 0.95);
     }
 
-    .vs-image-container {
+    .vs-split-arena {
       position: relative;
-      width: 100%;
-      height: 540px;
+      height: 500px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255, 215, 64, 0.22), transparent 55%),
+        linear-gradient(125deg, #061830 0%, #090e20 48%, #2a0616 100%);
+    }
+
+    .vs-half {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
       overflow: hidden;
     }
 
-    .vs-image-container img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      animation: vsZoomSlow 6s ease-out forwards;
+    .vs-half.p1 {
+      border-right: 3px solid rgba(0, 229, 255, 0.65);
     }
 
-    @keyframes vsZoomSlow {
-      from { transform: scale(1.08); }
-      to { transform: scale(1.0); }
+    .vs-half.p2 {
+      border-left: 3px solid rgba(255, 23, 68, 0.65);
     }
 
-    /* Barrido de luz dorada animada sobre el cuadro VS */
-    .vs-light-sweep {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(115deg, transparent 20%, rgba(255, 230, 155, 0.34) 48%, transparent 75%);
-      transform: translateX(-100%);
-      animation: lightSweep 2.4s infinite ease-in-out;
-      pointer-events: none;
+    .vs-half img.full-render {
+      height: 96%;
+      width: auto;
+      max-width: 92%;
+      object-fit: contain;
+      filter: drop-shadow(0 12px 30px rgba(0, 0, 0, 0.92));
+      animation: fighterEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    @keyframes lightSweep {
-      0% { transform: translateX(-110%); }
-      100% { transform: translateX(110%); }
+    .vs-half.p2 img.full-render {
+      transform: scaleX(-1);
+      animation: fighterEnterR 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    .vs-fighters-banner {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      padding: 22px 32px;
-      background: linear-gradient(180deg, transparent 0%, rgba(10, 6, 3, 0.92) 45%, rgba(10, 6, 3, 0.98) 100%);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 16px;
+    @keyframes fighterEnter {
+      from { transform: translateX(-60px) scale(0.95); opacity: 0; }
+      to { transform: translateX(0) scale(1); opacity: 1; }
+    }
+
+    @keyframes fighterEnterR {
+      from { transform: translateX(60px) scaleX(-1) scale(0.95); opacity: 0; }
+      to { transform: translateX(0) scaleX(-1) scale(1); opacity: 1; }
     }
 
     .vs-nameplate {
-      display: flex;
-      flex-direction: column;
+      position: absolute;
+      bottom: 20px;
+      padding: 12px 22px;
+      background: rgba(5, 8, 18, 0.92);
+      z-index: 4;
+      transform: skewX(-12deg);
     }
 
-    .vs-nameplate .country-tag {
+    .vs-half.p1 .vs-nameplate {
+      left: 24px;
+      border-left: 5px solid var(--kof-cyan);
+    }
+
+    .vs-half.p2 .vs-nameplate {
+      right: 24px;
+      border-right: 5px solid var(--kof-crimson);
+      text-align: right;
+    }
+
+    .vs-nameplate > div {
+      transform: skewX(12deg);
+    }
+
+    .vs-nameplate .c-tag {
       font-family: var(--font-mono);
       font-size: 11px;
-      color: var(--sfumato-gold-bright);
-      letter-spacing: 1px;
-      text-transform: uppercase;
+      font-weight: 800;
+      color: var(--kof-gold);
     }
 
-    .vs-nameplate .fighter-name {
-      font-family: var(--menu-font-display);
+    .vs-nameplate .f-name {
+      font-family: var(--font-display);
+      font-style: italic;
       font-size: 2rem;
       font-weight: 900;
       color: #ffffff;
-      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9);
+      text-transform: uppercase;
     }
 
-    .vs-emblem-center {
-      font-family: var(--menu-font-display);
-      font-size: 2.6rem;
+    .vs-center-bolt {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) skewX(-12deg);
+      z-index: 8;
+      background: linear-gradient(135deg, var(--kof-cyan), #ffffff 48%, var(--kof-crimson));
+      color: #050812;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 3.6rem;
       font-weight: 900;
-      color: var(--sfumato-gold-bright);
-      text-shadow: 0 0 24px rgba(255, 196, 60, 0.9);
-      padding: 0 18px;
+      padding: 8px 26px;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 40px rgba(0, 229, 255, 0.8), 0 0 55px rgba(255, 23, 68, 0.7);
     }
 
-    .vs-footer-bar {
-      padding: 16px 28px;
-      background: #120c07;
-      border-top: 1px solid var(--sfumato-border);
+    .vs-center-bolt span {
+      display: inline-block;
+      transform: skewX(12deg);
+    }
+
+    .vs-footer {
+      padding: 16px 26px;
+      background: #091022;
+      border-top: 2px solid rgba(0, 229, 255, 0.35);
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 12px;
     }
+
+    @media (max-width: 1080px) {
+      .kof-stage {
+        grid-template-columns: 1fr;
+        padding-top: 16px;
+      }
+      .showcase-stage { height: 340px; }
+    }
   </style>
 </head>
 <body>
+  <div class="kof-bg-backdrop"></div>
+  <div class="kof-bg-image"></div>
+  <div class="kof-grid-overlay"></div>
+  <div class="kof-slash-ribbon"></div>
+  <canvas id="shatter-canvas"></canvas>
 
-  <div class="hero-bg" id="hero-bg"></div>
-  <div class="chiaroscuro-vignette"></div>
-  <div class="canvas-grain"></div>
-  <canvas id="embers-canvas"></canvas>
-
-  <!-- ========================================================================
-       BARRA SUPERIOR CON CONMUTADOR DE TEMA Y AUDIO
-       ======================================================================== -->
-  <header class="menu-topbar">
-    <div class="crest-badge">
-      <div class="crest-medallion">CE</div>
+  <header class="kof-topbar">
+    <div class="kof-brand">
+      <div class="kof-xv-emblem"><span>KOF × COPA XV</span></div>
       <div>
-        <div style="font-family:var(--menu-font-display); font-weight:800; font-size:14px; color:var(--sfumato-gold-bright); letter-spacing:1px;">
-          CONMEBOL FIGHTING CHAMPIONSHIP • UE 5.4+
-        </div>
-        <div style="font-family:var(--font-mono); font-size:11px; color:#b8a68e;">
-          Kernel Determinista Q32.32 • GGPO Rollback 60 Hz • Audiokinetic Wwise
-        </div>
+        <div class="kof-brand-title">THE KING OF FOOTBALL XV • LA COPA ETERNA</div>
+        <div class="kof-brand-sub">SHATTER ALL EXPECTATIONS • KERNEL Q32.32 • GGPO 60 HZ</div>
       </div>
     </div>
 
-    <div class="btn-group" style="align-items:center;">
-      <button class="btn btn-gold btn-sm" id="btn-theme-toggle">
-        🖼️ Estilo Activo: Renacimiento Sfumato (Da Vinci)
-      </button>
-      <button class="btn btn-turf btn-sm" id="btn-sfx-toggle">
-        🔊 Audio SFX: ON
-      </button>
-      <a href="index.html" class="btn btn-cyan btn-sm" style="text-decoration:none;">
-        ⚙️ Ir Directo al Command Center (7 Tabs)
-      </a>
+    <div class="top-actions">
+      <button class="skew-btn cyan" id="btn-theme-toggle"><span>⚡ PALETA: KOF XV NEON SHATTER</span></button>
+      <button class="skew-btn gold" id="btn-sfx-toggle"><span>🔊 AUDIO SFX: ON</span></button>
+      <a href="index.html" class="skew-btn"><span>⚙️ LAB TÉCNICO UE5</span></a>
     </div>
   </header>
 
-  <!-- ========================================================================
-       ESCENARIO PRINCIPAL DEL MENÚ (IZQUIERDA: OPCIONES | DERECHA: CÓDICE DE ARTE)
-       ======================================================================== -->
-  <main class="menu-stage">
+  <main class="kof-stage">
+    <!-- Left Column: KOF XV Skewed Command Blades -->
+    <section class="kof-menu-col">
+      <div class="kof-hero-lockup">
+        <div class="kof-tag-pill"><span>EDICIÓN DEFINITIVA • 17 LEYENDAS • 10 ESTADIOS</span></div>
+        <h1 class="kof-main-title">LA COPA ETERNA XV</h1>
+        <div class="kof-main-sub">SANGRE, POTRERO &amp; GLORIA</div>
+      </div>
 
-    <!-- Columna Izquierda: Monumento de Título y Opciones Navegables con Teclado/Ratón -->
-    <div>
-      <div class="title-monument">
-        <h1>LA COPA ETERNA<br />SANGRE Y POTRERO</h1>
-        <div class="subtitle-latin">
-          "Códice del Potrero Sudamericano — Claroscuro, Gambeta y Gloria a 60 Cuadros por Segundo"
+      <nav class="kof-blades-list" id="menu-list">
+        <div class="kof-blade active" data-action="quick-vs" data-p1="0" data-p2="3" data-stage="0" data-title="SUPERCLÁSICO INMEDIATO" data-sub="O Fenômeno vs La Pulga — Maracanã Nocturno">
+          <div class="blade-left">
+            <span class="blade-icon">⚔️</span>
+            <div>
+              <div class="blade-title">VERSUS 1V1 / ARENA</div>
+              <div class="blade-sub">Combate KOF XV directo — O Fenômeno vs La Pulga</div>
+            </div>
+          </div>
+          <span class="blade-badge">PLAY NOW</span>
+        </div>
+
+        <a href="character-select.html" class="kof-blade" data-action="link" data-char="3">
+          <div class="blade-left">
+            <span class="blade-icon">📜</span>
+            <div>
+              <div class="blade-title">SELECCIÓN DE PERSONAJES</div>
+              <div class="blade-sub">Matriz KOF XV 6×3 — 17 Luchadores + 10 Estadios</div>
+            </div>
+          </div>
+          <span class="blade-badge gold">17 ROSTER</span>
+        </a>
+
+        <a href="tournament.html" class="kof-blade" data-action="link" data-char="4">
+          <div class="blade-left">
+            <span class="blade-icon">🏆</span>
+            <div>
+              <div class="blade-title">TORNEO COPA ETERNA</div>
+              <div class="blade-sub">Llave de 5 Rondas hasta la Gran Final &amp; V.A.R. Zero</div>
+            </div>
+          </div>
+          <span class="blade-badge gold">ARCADE</span>
+        </a>
+
+        <a href="story.html" class="kof-blade" data-action="link" data-char="2">
+          <div class="blade-left">
+            <span class="blade-icon">📖</span>
+            <div>
+              <div class="blade-title">MODO HISTORIA CRÓNICAS</div>
+              <div class="blade-sub">6 Capítulos cinematográficos por toda Sudamérica</div>
+            </div>
+          </div>
+          <span class="blade-badge">STORY</span>
+        </a>
+
+        <a href="index.html#tab-6&p1=0&p2=3&stage=1&mode=DUMMY&play=1" class="kof-blade" data-action="link" data-char="1">
+          <div class="blade-left">
+            <span class="blade-icon">🥋</span>
+            <div>
+              <div class="blade-title">ENTRENAMIENTO / DOJO</div>
+              <div class="blade-sub">Práctica libre con Frame Data &amp; Shatter Strike</div>
+            </div>
+          </div>
+          <span class="blade-badge">TRAINING</span>
+        </a>
+
+        <div class="kof-blade boss-blade" data-action="boss-vs" data-p1="3" data-p2="16" data-stage="9" data-char="16">
+          <div class="blade-left">
+            <span class="blade-icon">🚨</span>
+            <div>
+              <div class="blade-title">DESAFÍO JEFE: V.A.R. ZERO</div>
+              <div class="blade-sub">Jefe Final Cibernético en Arena Orbital +3,600m</div>
+            </div>
+          </div>
+          <span class="blade-badge crimson">FINAL BOSS</span>
+        </div>
+
+        <a href="art-gallery.html" class="kof-blade" data-action="link" data-char="15">
+          <div class="blade-left">
+            <span class="blade-icon">🖼️</span>
+            <div>
+              <div class="blade-title">GALERÍA DE ARTE XV</div>
+              <div class="blade-sub">Concept Art, Keyframes &amp; Láminas Oficiales</div>
+            </div>
+          </div>
+          <span class="blade-badge">GALLERY</span>
+        </a>
+
+        <a href="index.html#tab-7" class="kof-blade" data-action="link" data-char="12">
+          <div class="blade-left">
+            <span class="blade-icon">🧊</span>
+            <div>
+              <div class="blade-title">STUDIO 3D &amp; FRAME LAB</div>
+              <div class="blade-sub">Inspección glTF 2.0, Shaders PBR y Motor UE5</div>
+            </div>
+          </div>
+          <span class="blade-badge">DEV LAB</span>
+        </a>
+      </nav>
+    </section>
+
+    <!-- Right Column: Live Fighter Render & Quick Gallery -->
+    <section class="kof-showcase-col">
+      <div class="showcase-stage">
+        <div class="showcase-bg-name" id="sc-bg-name">FENÔMENO</div>
+        <img class="showcase-render" id="sc-render" src="../Assets/Sprites2D/Fighters/Sprite_FENOMENO_BR_Front.png" alt="Render Luchador" />
+        <div class="showcase-portrait-inset">
+          <img id="sc-portrait" src="../Assets/Sprites2D/Fighters/Sprite_FENOMENO_BR_Portrait.png?v=9" alt="Retrato" />
+        </div>
+        <div class="showcase-info-panel">
+          <div class="showcase-country" id="sc-country">🇧🇷 BRASIL • RUSHDOWN EXPLOSIVO</div>
+          <div class="showcase-fighter-name" id="sc-name">O FENÔMENO</div>
+          <div class="showcase-fighter-desc" id="sc-desc">Velocidad letal en corta distancia, bicicletas ilusorias y Climax Super: El Gol del Siglo XV.</div>
         </div>
       </div>
 
-      <div class="menu-list" id="menu-list">
-
-        <div class="menu-item focused" data-idx="0" data-action="VS_MATCH"
-             data-art="../Assets/ConceptArt/VSScreen_Brasil_vs_Argentina_Renaissance.jpg"
-             data-tag="MODO VERSUS 1v1 (60 FPS EN VIVO)"
-             data-title="Superclásico Renacentista: O Fenômeno vs La Pulga"
-             data-caption="Abre la pantalla oficial de Versus en óleo Sfumato y salta al campo de juego interactivo a 60 FPS.">
-          <div class="mi-left">
-            <div class="mi-title">⚔️ VERSUS 1v1 — JUGAR AHORA</div>
-            <div class="mi-desc">Pantalla VS Animada (Brasil vs Argentina) + Combate en Tiempo Real (TAB 06)</div>
-          </div>
-          <span class="mi-arrow">ENTER ▶</span>
-        </div>
-
-        <div class="menu-item" data-idx="1" data-action="STORY_MODE"
-             data-art="../Assets/ConceptArt/LaCopaEterna_KeyArt_RosterClash.jpg"
-             data-tag="MODO HISTORIA — CRÓNICAS DEL POTRERO (6 CAPÍTULOS)"
-             data-title="📖 Modo Historia: La Profecía de la Copa Eterna"
-             data-caption="Campaña narrativa en 6 capítulos con diálogos dramáticos y combates canónicos hasta enfrentar a V.A.R.-ZERO.">
-          <div class="mi-left">
-            <div class="mi-title">📖 MODO HISTORIA — CRÓNICAS DEL POTRERO</div>
-            <div class="mi-desc">Campaña Narrativa (6 Capítulos + Epílogo Copa Eterna &amp; Diálogos en Vivo)</div>
-          </div>
-          <span class="mi-arrow">HISTORIA ▶</span>
-        </div>
-
-        <div class="menu-item" data-idx="2" data-action="TOURNAMENT_MODE"
-             data-art="../Assets/ConceptArt/Trophy_LaCopaEterna_Renaissance.jpg"
-             data-tag="MODO TORNEO / ESCALERA ARCADE (5 RONDAS)"
-             data-title="🏆 Modo Torneo: La Copa Eterna (5 Rondas CONMEBOL)"
-             data-caption="Escalera determinista Xorshift32: Octavos, Cuartos, Semifinal, Gran Final Clásica y Desafío Supremo vs V.A.R.-ZERO.">
-          <div class="mi-left">
-            <div class="mi-title">🏆 MODO TORNEO: LA COPA ETERNA (5 RONDAS)</div>
-            <div class="mi-desc">Escalera Arcade Determinista (CopaEternaArcadeLadder.cpp) + Fase 2 Secreta</div>
-          </div>
-          <span class="mi-arrow">COPA ▶</span>
-        </div>
-
-        <div class="menu-item" data-idx="3" data-action="TRAINING_MODE"
-             data-art="../Assets/ConceptArt/Stage_MaracanaBombonera_Concept.jpg"
-             data-tag="MODO ENTRENAMIENTO — EL POTRERO (60 FPS)"
-             data-title="🎯 Modo Entrenamiento: Práctica Libre & Laboratorio de Combos"
-             data-caption="Entrena combos, Gambeta Parries y Supers Nivel 3 con Dummy pasivo, tiempo infinito (∞), auto-regen de HP e Input Display FGC.">
-          <div class="mi-left">
-            <div class="mi-title">🎯 MODO ENTRENAMIENTO — PRÁCTICA LIBRE</div>
-            <div class="mi-desc">Dummy Pasivo, Tiempo ∞, Auto-Regen HP/Super 3 &amp; Input History FGC (TAB 06)</div>
-          </div>
-          <span class="mi-arrow">ENTRENAR ▶</span>
-        </div>
-
-        <div class="menu-item" data-idx="4" data-action="BOSS_MATCH"
-             data-art="../Assets/ConceptArt/Boss_VAR_ZERO_Renaissance.jpg"
-             data-tag="JEFE FINAL: EL JUEZ SUPREMO (V.A.R.-ZERO)"
-             data-title="Desafío Boss Final: El Juez Supremo (V.A.R.-ZERO)"
-             data-caption="Árbitro biomecánico en bronce y obsidiana con V.A.R. Rewind (-90 frames GGPO) y lásers de Offside.">
-          <div class="mi-left">
-            <div class="mi-title">👑 DESAFÍO JEFE FINAL: V.A.R.-ZERO</div>
-            <div class="mi-desc">Cinemática de Intro del Juez Supremo + Duelo Directo Fase 1 & 2 (TAB 06 Boss)</div>
-          </div>
-          <span class="mi-arrow">BOSS ▶</span>
-        </div>
-
-        <div class="menu-item" data-idx="5" data-action="ROSTER_LAB"
-             data-art="../Assets/ConceptArt/CharacterSelect_RosterWave2_Renaissance.jpg"
-             data-tag="SELECCIÓN DE LEYENDAS & ESTADIOS (16+1)"
-             data-title="Cámara de Selección de Leyendas CONMEBOL & 10 Estadios"
-             data-caption="Elige tu Leyenda P1, Rival P2, Sede del Partido y Estilo de Arte (Renacimiento Sfumato o Street-Ink).">
-          <div class="mi-left">
-            <div class="mi-title">👥 SELECCIÓN DE LEYENDAS (ROSTER 16+1)</div>
-            <div class="mi-desc">Pantalla Interactiva de Selección P1 vs P2 + 10 Estadios Míticos</div>
-          </div>
-          <span class="mi-arrow">ROSTER ▶</span>
-        </div>
-
-        <div class="menu-item" data-idx="6" data-action="ART_GALLERY"
-             data-art="../Assets/ConceptArt/LaCopaEterna_KeyArt_Renaissance.jpg"
-             data-tag="GALERÍA DE ARTE CONCEPTUAL AAA"
-             data-title="Colección Maestra: Renacimiento Sfumato & Street-Ink"
-             data-caption="Explora en alta resolución los óleos renacentistas, retratos CONMEBOL, estadios 2.5D y el Atlas SVG.">
-          <div class="mi-left">
-            <div class="mi-title">🎨 GALERÍA DE ARTE AAA</div>
-            <div class="mi-desc">Exposición Completa de Lienzos Sfumato, Key Art y Glifos CommonUI</div>
-          </div>
-          <span class="mi-arrow">GALERÍA ▶</span>
-        </div>
-
-        <div class="menu-item" data-idx="7" data-action="ENGINE_LAB"
-             data-art="../Assets/ConceptArt/Stage_HernandoSiles_Bolivia_Renaissance.jpg"
-             data-tag="SUITE DE INGENIERÍA UE 5.4+ (7 LABORATORIOS)"
-             data-title="Command Center: Q32.32, GGPO, Wwise, Anti-Cheat & Visor 3D"
-             data-caption="Accede al Ring Buffer de 60f, Replay Takeover, Consola Wwise y Estudio 3D Chaos Cloth (.glb).">
-          <div class="mi-left">
-            <div class="mi-title">⚙️ LABORATORIO UE 5.4+ (FRAME DATA / GGPO / 3D)</div>
-            <div class="mi-desc">Suite Técnica Completa de 7 Pestañas para Ingeniería y Diseño FGC</div>
-          </div>
-          <span class="mi-arrow">SUITE ▶</span>
-        </div>
-
-      </div>
-
-      <div style="margin-top:14px; font-family:var(--font-mono); font-size:11px; color:#a89882;">
-        💡 Controles del Menú: Usa <strong style="color:var(--sfumato-gold-bright);">Flechas ▲ / ▼</strong> y <strong style="color:var(--sfumato-gold-bright);">ENTER</strong> o haz clic directo en cualquier modo.
-      </div>
-    </div>
-
-    <!-- Columna Derecha: Escaparate Visual Dinámico con las 9 Obras Verificadas -->
-    <div class="showcase-frame">
-      <div class="showcase-art-wrap">
-        <span class="showcase-overlay-tag" id="preview-tag">KEY ART RENACENTISTA: LA COPA ETERNA</span>
-        <img id="preview-img" src="../Assets/ConceptArt/LaCopaEterna_KeyArt_Renaissance.jpg" alt="Vista Previa Modo" />
-      </div>
-
-      <div class="showcase-caption">
-        <div>
-          <h2 id="preview-title">Superclásico Renacentista: O Fenômeno vs La Pulga</h2>
-          <p id="preview-desc">Abre la pantalla oficial de Versus en óleo Sfumato y salta al campo de juego interactivo a 60 FPS.</p>
-        </div>
-        <button class="btn btn-gold" id="btn-launch-focused">
-          ⚡ Lanzar Modo Seleccionado
-        </button>
-      </div>
-
-      <!-- Miniaturas Interactivas de las 9 Obras de Assets/ConceptArt/ -->
-      <div class="thumb-strip" id="thumb-strip">
-        <div class="thumb-card active" data-src="../Assets/ConceptArt/LaCopaEterna_KeyArt_Renaissance.jpg" title="Key Art Oficial Renacimiento Sfumato: La Copa Eterna">
-          <img src="../Assets/ConceptArt/LaCopaEterna_KeyArt_Renaissance.jpg" alt="Key Art Renacimiento" />
-        </div>
-        <div class="thumb-card" data-src="../Assets/ConceptArt/Trophy_LaCopaEterna_Renaissance.jpg" title="Reliquia Sagrada: Trofeo Oficial de La Copa Eterna (Sfumato)">
-          <img src="../Assets/ConceptArt/Trophy_LaCopaEterna_Renaissance.jpg" alt="Trofeo La Copa Eterna" />
-        </div>
-        <div class="thumb-card" data-src="../Assets/ConceptArt/Stage_HernandoSiles_Bolivia_Renaissance.jpg" title="Estadio Nido del Cóndor — Hernando Siles (Bolivia 3600m Sfumato)">
-          <img src="../Assets/ConceptArt/Stage_HernandoSiles_Bolivia_Renaissance.jpg" alt="Hernando Siles Bolivia 3600m" />
-        </div>
-        <div class="thumb-card" data-src="../Assets/ConceptArt/VSScreen_Brasil_vs_Argentina_Renaissance.jpg" title="VS Screen: Brasil vs Argentina (Renacimiento Sfumato)">
-          <img src="../Assets/ConceptArt/VSScreen_Brasil_vs_Argentina_Renaissance.jpg" alt="VS Screen" />
-        </div>
-        <div class="thumb-card" data-src="../Assets/ConceptArt/Boss_VAR_ZERO_Renaissance.jpg" title="Jefe Final: El Juez Supremo (V.A.R.-ZERO)">
-          <img src="../Assets/ConceptArt/Boss_VAR_ZERO_Renaissance.jpg" alt="Boss VAR-ZERO" />
-        </div>
-        <div class="thumb-card" data-src="../Assets/ConceptArt/CharacterSelect_RosterWave2_Renaissance.jpg" title="Roster Wave 2 (Renacimiento Sfumato)">
-          <img src="../Assets/ConceptArt/CharacterSelect_RosterWave2_Renaissance.jpg" alt="Roster Wave 2" />
-        </div>
-        <div class="thumb-card" data-src="../Assets/ConceptArt/LaCopaEterna_KeyArt_RosterClash.jpg" title="Key Art Oficial: Superclásico de las Américas">
-          <img src="../Assets/ConceptArt/LaCopaEterna_KeyArt_RosterClash.jpg" alt="Key Art" />
-        </div>
-        <div class="thumb-card" data-src="../Assets/ConceptArt/CharacterSelect_PortraitSheet_CONMEBOL.jpg" title="Lámina de Retratos CONMEBOL Wave 1">
-          <img src="../Assets/ConceptArt/CharacterSelect_PortraitSheet_CONMEBOL.jpg" alt="Portraits Wave 1" />
-        </div>
-        <div class="thumb-card" data-src="../Assets/ConceptArt/Stage_MaracanaBombonera_Concept.jpg" title="Concepto de Escenario 2.5D: Maracanã / La Bombonera">
-          <img src="../Assets/ConceptArt/Stage_MaracanaBombonera_Concept.jpg" alt="Stage Concept" />
-        </div>
-      </div>
-    </div>
-
+      <div class="showcase-thumb-row" id="hero-thumb-row"></div>
+    </section>
   </main>
 
-  <!-- ========================================================================
-       OVERLAY PANTALLA "VS SCREEN" / "BOSS INTRO" A PANTALLA COMPLETA
-       ======================================================================== -->
+  <footer class="kof-footer-bar">
+    <div class="ctrl-keys">
+      <span><span class="key-cap">▲ ▼</span> Navegar Menú</span>
+      <span><span class="key-cap">ENTER</span> Seleccionar / Jugar</span>
+      <span><span class="key-cap">ESPACIO</span> Combate Rápido VS</span>
+      <span><span class="key-cap">ESC</span> Cerrar VS Splash</span>
+    </div>
+    <div style="color:var(--kof-cyan);">THE KING OF FOOTBALL XV • BUILD AAA 60 FPS</div>
+  </footer>
+
+  <!-- KOF XV Diagonal VS Clash Splash Modal -->
   <div class="vs-overlay" id="vs-overlay">
-    <div class="vs-stage-card">
-      <div class="vs-image-container">
-        <img id="vs-overlay-img" src="../Assets/ConceptArt/VSScreen_Brasil_vs_Argentina_Renaissance.jpg" alt="VS Screen Artwork" />
-        <div class="vs-light-sweep"></div>
-
-        <div class="vs-fighters-banner">
+    <div class="vs-card">
+      <div class="vs-split-arena">
+        <div class="vs-half p1">
+          <img class="full-render" id="vs-p1-img" src="../Assets/Sprites2D/Fighters/Sprite_FENOMENO_BR_Front.png" alt="P1" />
           <div class="vs-nameplate">
-            <span class="country-tag" id="vs-p1-country">🇧🇷 BRASIL • RUSHDOWN EXPLOSIVO</span>
-            <span class="fighter-name" id="vs-p1-name">O FENÔMENO</span>
+            <div>
+              <div class="c-tag" id="vs-p1-tag">P1 • 🇧🇷 BRASIL</div>
+              <div class="f-name" id="vs-p1-name">O FENÔMENO</div>
+            </div>
           </div>
+        </div>
 
-          <div class="vs-emblem-center" id="vs-center-badge">VS</div>
+        <div class="vs-center-bolt"><span>VS</span></div>
 
-          <div class="vs-nameplate" style="text-align:right;">
-            <span class="country-tag" id="vs-p2-country">🇦🇷 ARGENTINA • PIXIE FOOTSIES</span>
-            <span class="fighter-name" id="vs-p2-name">LA PULGA</span>
+        <div class="vs-half p2">
+          <img class="full-render" id="vs-p2-img" src="../Assets/Sprites2D/Fighters/Sprite_PULGA_AR_Front.png" alt="P2" />
+          <div class="vs-nameplate">
+            <div>
+              <div class="c-tag" id="vs-p2-tag">CPU PRO • 🇦🇷 ARGENTINA</div>
+              <div class="f-name" id="vs-p2-name">LA PULGA</div>
+            </div>
           </div>
         </div>
       </div>
 
-      <div class="vs-footer-bar">
-        <div style="font-family:var(--font-mono); font-size:12px; color:var(--sfumato-gold-bright);" id="vs-countdown-text">
-          ⏳ Sincronizando Semilla Determinista Q32.32... Entrada automática a la cancha en 4s
+      <div class="vs-footer">
+        <div>
+          <div style="font-family:var(--font-display); font-style:italic; font-size:1.1rem; color:var(--kof-gold);" id="vs-stage-title">ESTADIO: TEMPLO DO MARACANÃ (BRASIL)</div>
+          <div style="font-family:var(--font-mono); font-size:11px; color:var(--kof-muted);">BEST OF 3 ROUNDS • SHATTER STRIKE ACTIVADO • MAX MODE [M]</div>
         </div>
-        <div class="btn-group">
-          <button class="btn btn-crimson" id="vs-btn-cancel">✖ Cancelar</button>
-          <button class="btn btn-gold" id="vs-btn-start-now" style="font-size:13px; padding:8px 18px;">
-            ⚽ ¡INICIAR COMBATE AHORA (60 FPS)!
-          </button>
+        <div style="display:flex; gap:10px;">
+          <button class="skew-btn" id="btn-vs-close"><span>← VOLVER</span></button>
+          <a href="index.html#tab-6&p1=0&p2=3&stage=0&play=1" class="skew-btn crimson" id="btn-vs-launch" style="font-size:14px; padding:10px 26px;"><span>⚡ ¡INICIAR COMBATE KOF XV! →</span></a>
         </div>
       </div>
     </div>
@@ -715,250 +937,232 @@
     (() => {
       'use strict';
 
-      // 1. Sintetizador Web Audio API para Hover y Confirmación del Menú
-      let sfxOn = true;
+      const HERO_SHOWCASE = [
+        { idx: 0, code: 'FENOMENO_BR', bg: 'FENÔMENO', name: 'O FENÔMENO', tag: '🇧🇷 BRASIL • RUSHDOWN', desc: 'Velocidad letal en corta distancia, bicicletas ilusorias y Climax Super: El Gol del Siglo XV.' },
+        { idx: 3, code: 'PULGA_AR', bg: 'LA PULGA', name: 'LA PULGA', tag: '🇦🇷 ARGENTINA • ZONER ELÉCTRICO', desc: 'Control total del balón con zurda imantada y cometas de rayo al ángulo superior.' },
+        { idx: 1, code: 'BRUXO_BR', bg: 'O BRUXO', name: 'O BRUXO', tag: '🇧🇷 BRASIL • TRICKSTER', desc: 'Elástica dimensional, pases sin mirar y teleportación con sombreros imposibles.' },
+        { idx: 2, code: 'CANON_AR', bg: 'EL CAÑÓN', name: 'EL CAÑÓN', tag: '🇦🇷 ARGENTINA • POWER BOMBER', desc: 'Remates rompe-guardia con impacto supersónico y Shatter Strike devastador.' },
+        { idx: 4, code: 'PIBE_CO', bg: 'EL PIBE', name: 'EL PIBE', tag: '🇨🇴 COLOMBIA • TACTICIAN', desc: 'Pases dorados milimétricos, contragolpes de pecho y dominio total del mediocampo.' },
+        { idx: 6, code: 'PISTOLERO_UY', bg: 'PISTOLERO', name: 'EL PISTOLERO', tag: '🇺🇾 URUGUAY • BRAWLER', desc: 'Presión implacable de garra charrúa y voleas acrobáticas desde cualquier ángulo.' },
+        { idx: 12, code: 'TREN_EC', bg: 'EL TREN', name: 'EL TREN', tag: '🇪🇨 ECUADOR • RUSH TITAN', desc: 'Embiste por la banda como locomotora imparable con armadura en carrera.' },
+        { idx: 15, code: 'GENERAL_FR', bg: 'GÉNÉRAL', name: 'LE GÉNÉRAL', tag: '🇫🇷 FRANCIA • INVITADO CHAMP', desc: 'Estratega elegante con chilenas de precisión quirúrgica y combos aéreos.' },
+        { idx: 16, code: 'VAR_ZERO_BOSS', bg: 'V.A.R. ZERO', name: 'V.A.R. ZERO', tag: '👁️ JEFE FINAL • ÁRBITRO OMEGA', desc: 'IA arbitral implacable con tarjetas rojas orbitales y distorsión temporal.' }
+      ];
+
+      let activeShowcaseIdx = 0;
+      let sfxEnabled = true;
+      let goldTheme = false;
       let audioCtx = null;
 
-      function playMenuSfx(type) {
-        if (!sfxOn) return;
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        if (!audioCtx) audioCtx = new AudioCtx();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-
-        if (type === 'hover') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(420, now);
-          osc.frequency.exponentialRampToValueAtTime(640, now + 0.045);
-          gain.gain.setValueAtTime(0.07, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-          osc.connect(gain).connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 0.055);
-        } else if (type === 'confirm') {
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(330, now);
-          osc.frequency.setValueAtTime(495, now + 0.06);
-          osc.frequency.setValueAtTime(660, now + 0.12);
-          gain.gain.setValueAtTime(0.16, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-          osc.connect(gain).connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 0.3);
-        }
-      }
-
-      document.getElementById('btn-sfx-toggle').addEventListener('click', (e) => {
-        sfxOn = !sfxOn;
-        e.currentTarget.textContent = sfxOn ? '🔊 Audio SFX: ON' : '🔇 Audio SFX: OFF';
-        if (sfxOn) playMenuSfx('hover');
-      });
-
-      // 2. Conmutador de Tema en Vivo: Renacimiento Sfumato vs Street-Ink AAA
-      let isStreetInk = false;
-      document.getElementById('btn-theme-toggle').addEventListener('click', (e) => {
-        isStreetInk = !isStreetInk;
-        document.body.classList.toggle('theme-street-ink', isStreetInk);
-        e.currentTarget.textContent = isStreetInk
-          ? '⚡ Estilo Activo: Street-Ink AAA (Neón & Tinta)'
-          : '🖼️ Estilo Activo: Renacimiento Sfumato (Da Vinci)';
-        playMenuSfx('confirm');
-      });
-
-      // 3. Navegación del Menú Principal (Ratón + Teclado ArrowUp/ArrowDown + Enter)
-      const menuItems = Array.from(document.querySelectorAll('.menu-item'));
-      let focusedIdx = 0;
-
-      function setFocusItem(idx) {
-        focusedIdx = (idx + menuItems.length) % menuItems.length;
-        menuItems.forEach((item, i) => item.classList.toggle('focused', i === focusedIdx));
-
-        const activeItem = menuItems[focusedIdx];
-        const artSrc = activeItem.dataset.art;
-        document.getElementById('preview-img').src = artSrc;
-        document.getElementById('preview-tag').textContent = activeItem.dataset.tag;
-        document.getElementById('preview-title').textContent = activeItem.dataset.title;
-        document.getElementById('preview-desc').textContent = activeItem.dataset.caption;
-
-        document.querySelectorAll('.thumb-card').forEach((tc) => {
-          tc.classList.toggle('active', tc.dataset.src === artSrc);
-        });
-      }
-
-      menuItems.forEach((item, idx) => {
-        item.addEventListener('mouseenter', () => {
-          if (focusedIdx !== idx) {
-            setFocusItem(idx);
-            playMenuSfx('hover');
+      function playUiSfx(kind) {
+        if (!sfxEnabled) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
           }
+          if (!audioCtx) return;
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          if (kind === 'move') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(660, now);
+            osc.frequency.exponentialRampToValueAtTime(340, now + 0.045);
+            g.gain.setValueAtTime(0.08, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            osc.connect(g).connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.055);
+          } else if (kind === 'clash') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.exponentialRampToValueAtTime(62, now + 0.24);
+            g.gain.setValueAtTime(0.18, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+            osc.connect(g).connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.27);
+          }
+        } catch (_) {}
+      }
+
+      function setShowcaseHero(pos) {
+        activeShowcaseIdx = (pos + HERO_SHOWCASE.length) % HERO_SHOWCASE.length;
+        const h = HERO_SHOWCASE[activeShowcaseIdx];
+        document.getElementById('sc-bg-name').textContent = h.bg;
+        document.getElementById('sc-country').textContent = h.tag;
+        document.getElementById('sc-name').textContent = h.name;
+        document.getElementById('sc-desc').textContent = h.desc;
+        document.getElementById('sc-render').src = `../Assets/Sprites2D/Fighters/Sprite_${h.code}_Front.png?v=10`;
+        document.getElementById('sc-portrait').src = `../Assets/Sprites2D/Fighters/Sprite_${h.code}_Portrait.png?v=9`;
+        document.querySelectorAll('.hero-chip').forEach((el, i) => {
+          el.classList.toggle('active', i === activeShowcaseIdx);
         });
-        item.addEventListener('click', () => {
-          setFocusItem(idx);
-          executeMenuAction(item.dataset.action);
+      }
+
+      const thumbRow = document.getElementById('hero-thumb-row');
+      HERO_SHOWCASE.forEach((h, i) => {
+        const chip = document.createElement('div');
+        chip.className = 'hero-chip' + (i === 0 ? ' active' : '');
+        chip.title = h.name;
+        chip.innerHTML = `<img src="../Assets/Sprites2D/Fighters/Sprite_${h.code}_Portrait.png?v=9" alt="${h.name}" />`;
+        chip.addEventListener('click', () => {
+          playUiSfx('move');
+          setShowcaseHero(i);
         });
+        thumbRow.appendChild(chip);
       });
 
-      document.getElementById('btn-launch-focused').addEventListener('click', () => {
-        executeMenuAction(menuItems[focusedIdx].dataset.action);
-      });
+      const items = Array.from(document.querySelectorAll('.kof-blade'));
+      let focusIdx = 0;
 
-      document.querySelectorAll('.thumb-card').forEach((tc) => {
-        tc.addEventListener('click', () => {
-          document.getElementById('preview-img').src = tc.dataset.src;
-          document.querySelectorAll('.thumb-card').forEach((c) => c.classList.remove('active'));
-          tc.classList.add('active');
-          playMenuSfx('hover');
-        });
-      });
-
-      // 4. Pantalla Interactiva VS Screen / Boss Intro con Cuenta Regresiva
-      const vsOverlay = document.getElementById('vs-overlay');
-      let countdownTimer = null;
-      let targetRedirectUrl = 'index.html#tab-6';
-
-      function openVsOverlay(isBoss) {
-        playMenuSfx('confirm');
-        const imgEl = document.getElementById('vs-overlay-img');
-        if (isBoss) {
-          imgEl.src = '../Assets/ConceptArt/Boss_VAR_ZERO_Renaissance.jpg';
-          document.getElementById('vs-p1-country').textContent = '🌎 SELECCIÓN CONMEBOL • RETADOR';
-          document.getElementById('vs-p1-name').textContent = 'O FENÔMENO';
-          document.getElementById('vs-center-badge').textContent = '⚡ BOSS';
-          document.getElementById('vs-p2-country').textContent = '⚠️ ÁRBITRO SUPREMO • V.A.R. REWIND 90F';
-          document.getElementById('vs-p2-name').textContent = 'EL JUEZ SUPREMO (V.A.R.-ZERO)';
-          targetRedirectUrl = 'index.html#tab-6&boss=1';
-        } else {
-          imgEl.src = '../Assets/ConceptArt/VSScreen_Brasil_vs_Argentina_Renaissance.jpg';
-          document.getElementById('vs-p1-country').textContent = '🇧🇷 BRASIL • RUSHDOWN EXPLOSIVO';
-          document.getElementById('vs-p1-name').textContent = 'O FENÔMENO';
-          document.getElementById('vs-center-badge').textContent = 'VS';
-          document.getElementById('vs-p2-country').textContent = '🇦🇷 ARGENTINA • PIXIE FOOTSIES';
-          document.getElementById('vs-p2-name').textContent = 'LA PULGA';
-          targetRedirectUrl = 'index.html#tab-6';
+      function focusMenu(idx) {
+        focusIdx = (idx + items.length) % items.length;
+        items.forEach((el, i) => el.classList.toggle('active', i === focusIdx));
+        const charIdx = items[focusIdx].dataset.char;
+        if (charIdx !== undefined) {
+          const found = HERO_SHOWCASE.findIndex((x) => String(x.idx) === String(charIdx));
+          if (found >= 0) setShowcaseHero(found);
         }
+      }
 
-        vsOverlay.classList.add('active');
-        let secondsLeft = 4;
-        const countEl = document.getElementById('vs-countdown-text');
-        countEl.textContent = `⏳ Sincronizando Semilla Determinista Q32.32... Entrada automática a la cancha en ${secondsLeft}s`;
+      function openVsOverlay(p1Idx, p2Idx, stageIdx, isBoss) {
+        playUiSfx('clash');
+        const p1 = HERO_SHOWCASE.find((h) => h.idx === p1Idx) || HERO_SHOWCASE[0];
+        const p2 = HERO_SHOWCASE.find((h) => h.idx === p2Idx) || HERO_SHOWCASE[1];
+        document.getElementById('vs-p1-img').src = `../Assets/Sprites2D/Fighters/Sprite_${p1.code}_Front.png?v=10`;
+        document.getElementById('vs-p1-tag').textContent = `P1 • ${p1.tag.split('•')[0].trim()}`;
+        document.getElementById('vs-p1-name').textContent = p1.name;
 
-        if (countdownTimer) clearInterval(countdownTimer);
-        countdownTimer = setInterval(() => {
-          secondsLeft--;
-          if (secondsLeft <= 0) {
-            clearInterval(countdownTimer);
-            window.location.href = targetRedirectUrl;
+        document.getElementById('vs-p2-img').src = `../Assets/Sprites2D/Fighters/Sprite_${p2.code}_Front.png?v=10`;
+        document.getElementById('vs-p2-tag').textContent = (isBoss ? 'BOSS FINAL • ' : 'CPU PRO • ') + p2.tag.split('•')[0].trim();
+        document.getElementById('vs-p2-name').textContent = p2.name;
+
+        document.getElementById('vs-stage-title').textContent = isBoss
+          ? 'ESTADIO: ARENA ORBITAL V.A.R. ZERO (FINAL BOSS)'
+          : 'ESTADIO: TEMPLO DO MARACANÃ (RÍO DE JANEIRO)';
+
+        const artParam = goldTheme ? 'SFUMATO' : 'STREET_INK';
+        const bossParam = isBoss ? '&boss=1' : '&mode=CPU_PRO';
+        document.getElementById('btn-vs-launch').href = `index.html#tab-6&p1=${p1Idx}&p2=${p2Idx}&stage=${stageIdx}&art=${artParam}${bossParam}&play=1`;
+        document.getElementById('vs-overlay').classList.add('active');
+      }
+
+      items.forEach((el, idx) => {
+        el.addEventListener('mouseenter', () => {
+          if (focusIdx !== idx) playUiSfx('move');
+          focusMenu(idx);
+        });
+        el.addEventListener('click', (e) => {
+          const act = el.dataset.action;
+          if (act === 'quick-vs') {
+            e.preventDefault();
+            openVsOverlay(0, 3, 0, false);
+          } else if (act === 'boss-vs') {
+            e.preventDefault();
+            openVsOverlay(3, 16, 9, true);
           } else {
-            countEl.textContent = `⏳ Sincronizando Semilla Determinista Q32.32... Entrada automática a la cancha en ${secondsLeft}s`;
+            playUiSfx('clash');
           }
-        }, 950);
-      }
-
-      function closeVsOverlay() {
-        if (countdownTimer) clearInterval(countdownTimer);
-        vsOverlay.classList.remove('active');
-        playMenuSfx('hover');
-      }
-
-      document.getElementById('vs-btn-cancel').addEventListener('click', closeVsOverlay);
-      document.getElementById('vs-btn-start-now').addEventListener('click', () => {
-        if (countdownTimer) clearInterval(countdownTimer);
-        window.location.href = targetRedirectUrl;
+        });
       });
 
-      function executeMenuAction(action) {
-        playMenuSfx('confirm');
-        const artParam = isStreetInk ? 'STREET_INK' : 'SFUMATO';
-        if (action === 'VS_MATCH') {
-          openVsOverlay(false);
-        } else if (action === 'STORY_MODE') {
-          window.location.href = isStreetInk ? 'story.html#theme=STREET_INK' : 'story.html';
-        } else if (action === 'TOURNAMENT_MODE') {
-          window.location.href = 'tournament.html';
-        } else if (action === 'TRAINING_MODE') {
-          window.location.href = `index.html#tab-6&mode=DUMMY&art=${artParam}`;
-        } else if (action === 'BOSS_MATCH') {
-          openVsOverlay(true);
-        } else if (action === 'ROSTER_LAB') {
-          window.location.href = 'character-select.html';
-        } else if (action === 'ART_GALLERY') {
-          window.location.href = 'art-gallery.html';
-        } else if (action === 'ENGINE_LAB') {
-          window.location.href = 'index.html';
-        }
-      }
+      document.getElementById('btn-vs-close').addEventListener('click', () => {
+        document.getElementById('vs-overlay').classList.remove('active');
+      });
+
+      document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+        goldTheme = !goldTheme;
+        document.body.classList.toggle('gold-mode', goldTheme);
+        document.getElementById('btn-theme-toggle').innerHTML = goldTheme
+          ? '<span>🖼️ PALETA: ORO CAMPEÓN XV</span>'
+          : '<span>⚡ PALETA: KOF XV NEON SHATTER</span>';
+        playUiSfx('move');
+      });
+
+      document.getElementById('btn-sfx-toggle').addEventListener('click', () => {
+        sfxEnabled = !sfxEnabled;
+        document.getElementById('btn-sfx-toggle').innerHTML = sfxEnabled
+          ? '<span>🔊 AUDIO SFX: ON</span>'
+          : '<span>🔇 AUDIO SFX: OFF</span>';
+      });
 
       window.addEventListener('keydown', (e) => {
-        if (vsOverlay.classList.contains('active')) {
-          if (e.code === 'Escape') {
-            e.preventDefault();
-            closeVsOverlay();
-          } else if (e.code === 'Enter' || e.code === 'Space') {
-            e.preventDefault();
-            if (countdownTimer) clearInterval(countdownTimer);
-            window.location.href = targetRedirectUrl;
+        const vsActive = document.getElementById('vs-overlay').classList.contains('active');
+        if (vsActive) {
+          if (e.key === 'Escape') {
+            document.getElementById('vs-overlay').classList.remove('active');
+          } else if (e.key === 'Enter' || e.key === ' ') {
+            window.location.href = document.getElementById('btn-vs-launch').href;
           }
           return;
         }
-
-        if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
           e.preventDefault();
-          setFocusItem(focusedIdx + 1);
-          playMenuSfx('hover');
-        } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+          playUiSfx('move');
+          focusMenu(focusIdx + 1);
+        } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
           e.preventDefault();
-          setFocusItem(focusedIdx - 1);
-          playMenuSfx('hover');
-        } else if (e.code === 'Enter' || e.code === 'Space') {
+          playUiSfx('move');
+          focusMenu(focusIdx - 1);
+        } else if (e.key === ' ') {
           e.preventDefault();
-          executeMenuAction(menuItems[focusedIdx].dataset.action);
+          openVsOverlay(0, 3, 0, false);
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          items[focusIdx].click();
         }
       });
 
-      // 5. Partículas Flotantes Doradas (Chispas de Óleo & Brasas de Estadio a 60 FPS)
-      const canvas = document.getElementById('embers-canvas');
+      // Shatter Polygon Glass & Neon Shard Particles
+      const canvas = document.getElementById('shatter-canvas');
       const ctx = canvas.getContext('2d');
       let cw = (canvas.width = window.innerWidth);
       let ch = (canvas.height = window.innerHeight);
-
       window.addEventListener('resize', () => {
         cw = canvas.width = window.innerWidth;
         ch = canvas.height = window.innerHeight;
       });
 
-      const embers = Array.from({ length: 45 }, () => ({
+      const shards = Array.from({ length: 44 }, (_, i) => ({
         x: Math.random() * cw,
         y: Math.random() * ch,
-        r: 1.2 + Math.random() * 2.6,
-        vx: (Math.random() - 0.5) * 0.45,
-        vy: -0.35 - Math.random() * 0.75,
-        alpha: 0.2 + Math.random() * 0.55
+        size: 4 + Math.random() * 12,
+        vx: -0.35 + Math.random() * 0.7,
+        vy: -0.9 - Math.random() * 1.1,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.04,
+        color: i % 3 === 0 ? 'rgba(0, 229, 255,' : i % 3 === 1 ? 'rgba(255, 23, 68,' : 'rgba(255, 215, 64,',
+        alpha: 0.25 + Math.random() * 0.45
       }));
 
-      function renderEmbers() {
+      function drawShatter() {
         ctx.clearRect(0, 0, cw, ch);
-        embers.forEach((em) => {
-          em.x += em.vx;
-          em.y += em.vy;
-          if (em.y < -10) {
-            em.y = ch + 10;
-            em.x = Math.random() * cw;
-          }
-          ctx.fillStyle = isStreetInk
-            ? `rgba(0, 229, 255, ${em.alpha})`
-            : `rgba(245, 196, 81, ${em.alpha})`;
-          ctx.beginPath();
-          ctx.arc(em.x, em.y, em.r, 0, Math.PI * 2);
-          ctx.fill();
-        });
-        requestAnimationFrame(renderEmbers);
-      }
+        for (const s of shards) {
+          s.x += s.vx;
+          s.y += s.vy;
+          s.rot += s.vrot;
+          if (s.y < -30) { s.y = ch + 20; s.x = Math.random() * cw; }
+          if (s.x < -30) s.x = cw + 20;
+          if (s.x > cw + 30) s.x = -20;
 
-      requestAnimationFrame(renderEmbers);
+          ctx.save();
+          ctx.translate(s.x, s.y);
+          ctx.rotate(s.rot);
+          ctx.fillStyle = `${s.color}${s.alpha})`;
+          ctx.beginPath();
+          ctx.moveTo(0, -s.size);
+          ctx.lineTo(s.size * 0.75, 0);
+          ctx.lineTo(-s.size * 0.45, s.size * 0.85);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        requestAnimationFrame(drawShatter);
+      }
+      drawShatter();
     })();
   </script>
 </body>

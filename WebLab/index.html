@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -969,6 +969,8 @@
                 <option value="STREET_INK">⚡ Street-Ink AAA (Neón & Tinta)</option>
               </select>
               <span class="telemetry-pill" id="t6-gamepad-status" style="padding:3px 8px; font-size:10.5px;">🎮 Gamepad: Esperando...</span>
+              <button class="btn btn-cyan btn-sm" id="t6-btn-fullscreen" title="Modo Arcade KOF XV Pantalla Completa">🖥️ Modo KOF XV</button>
+              <button class="btn btn-gold btn-sm" id="t6-btn-pause" title="Menú de Pausa y Lista de Comandos (ESC)">⏸️ Pausa (ESC)</button>
               <button class="btn btn-gold btn-sm" id="t6-btn-3d-mode" title="Alternar Renderizado Real en Tiempo Real con los 17 Modelos 3D (.glb) y Estadios 3D">🧊 Motor 3D: AUTO</button>
               <button class="btn btn-cyan btn-sm" id="t6-btn-input-display" title="Mostrar/Ocultar Historial de Inputs FGC en Vivo">📋 Input Display: ON</button>
               <button class="btn btn-gold btn-sm" id="t6-btn-restart">🔄 ¡Pitazo Inicial! (Reset)</button>
@@ -976,14 +978,64 @@
             </div>
           </div>
 
+          <!-- Slim KOF XV Fullscreen Top Utility Bar (Visible only in body.kof-play-fullscreen) -->
+          <div class="kof-play-topbar" id="t6-play-topbar">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span class="kof-xv-pill">KOF × COPA XV</span>
+              <span id="t6-topbar-match-label" style="font-family:var(--font-mono); font-size:11px; color:#9ec3ff;">BEST OF 3 ROUNDS • 60 FPS</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-crimson btn-sm" id="t6-btn-max-mode">🔥 MAX MODE (M)</button>
+              <button class="btn btn-gold btn-sm" id="t6-btn-pause-top">⏸️ Pausa / Comandos (ESC)</button>
+              <button class="btn btn-cyan btn-sm" id="t6-btn-exit-fullscreen">⚙️ Panel Lab UE5</button>
+              <a href="character-select.html" class="btn btn-turf btn-sm" style="text-decoration:none;">👥 Selección XV</a>
+              <a href="main-menu.html" class="btn btn-sm" style="text-decoration:none;">🏛️ Menú</a>
+            </div>
+          </div>
+
           <!-- Canvas Jugable 1v1 a 60 FPS (Motor WebGL2 3D con los 17 SK_*.glb + Overlay HUD/VFX) -->
-          <div class="canvas-wrap" style="border-color:var(--gold); position:relative;">
+          <div class="canvas-wrap t6-arena-wrap" style="border-color:var(--gold); position:relative;">
             <canvas id="t6-webgl-canvas" width="1080" height="460" style="position:absolute; inset:0; width:100%; height:100%; display:block; z-index:0;"></canvas>
             <canvas id="t6-canvas" width="1080" height="460" style="position:relative; z-index:1; background:transparent;"></canvas>
             <div class="webgl-hud" id="t6-webgl-hud" style="display:none; left:12px; right:auto; bottom:48px; z-index:2; pointer-events:none;"></div>
 
             <!-- Columna de Historial de Inputs FGC en Tiempo Real (Últimos 10 comandos) -->
             <div class="t6-input-history" id="t6-input-history"></div>
+
+            <!-- KOF XV Pause & Command List Overlay (ESC) -->
+            <div class="t6-pause-overlay" id="t6-pause-overlay" style="display:none;">
+              <div class="t6-pause-card">
+                <div class="t6-pause-head">
+                  <div>
+                    <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--cyan); letter-spacing:1.2px;">THE KING OF FOOTBALL XV • MATCH PAUSED</div>
+                    <h2 style="margin:2px 0 0; font-family:'Segoe UI Black','Impact',sans-serif; font-style:italic; font-size:1.7rem; color:#fff;">MENÚ DE PAUSA Y COMANDOS</h2>
+                  </div>
+                  <button class="btn btn-cyan btn-sm" id="t6-pause-resume">▶ CONTINUAR (ESC)</button>
+                </div>
+                <div class="t6-pause-grid">
+                  <div class="t6-cmd-panel">
+                    <h3>🎮 CONTROLES &amp; COMMAND LIST (P1)</h3>
+                    <div class="t6-cmd-row"><span>Mover / Guardia / Agachar / Saltar</span><code>W A S D / Flechas</code></div>
+                    <div class="t6-cmd-row"><span>Jab Ligero (4f) / Golpe Medio (7f)</span><code>J (5LP) / K (5MP)</code></div>
+                    <div class="t6-cmd-row"><span>Golpe Fuerte (11f) / Balón Especial</span><code>L (5HP) / U (5SK)</code></div>
+                    <div class="t6-cmd-row"><span>SHATTER STRIKE / Parry Gambeta (2f)</span><code>I (5GB)</code></div>
+                    <div class="t6-cmd-row"><span>🔥 Activar MAX MODE (1 Stock)</span><code>M</code></div>
+                    <div class="t6-cmd-row"><span>Tiro Especial (QCF: ↓↘→ + ataque)</span><code>1 ó 236+U/J</code></div>
+                    <div class="t6-cmd-row"><span>Anti-Aéreo DP (→↓↘ + golpe)</span><code>2 ó 623+L</code></div>
+                    <div class="t6-cmd-row"><span>Agarre / Elástica (HCF)</span><code>3 ó 214+J</code></div>
+                    <div class="t6-cmd-row"><span>Super Nv.1 (1 Stock)</span><code>4 ó 236236+U</code></div>
+                    <div class="t6-cmd-row"><span>🌟 CLIMAX SUPER Nv.3 (3 Stocks)</span><code>5 (Grito Sagrado)</code></div>
+                  </div>
+                  <div class="t6-pause-actions">
+                    <button class="btn btn-cyan" id="t6-pause-resume-2">▶ Reanudar Combate</button>
+                    <button class="btn btn-gold" id="t6-pause-restart">🔄 Reiniciar Partido (Reset Bo3)</button>
+                    <button class="btn" id="t6-pause-toggle-fs">🖥️ Alternar Pantalla KOF XV / Lab</button>
+                    <a href="character-select.html" class="btn btn-turf" style="text-decoration:none; text-align:center;">👥 Cambiar Personajes (17)</a>
+                    <a href="main-menu.html" class="btn btn-crimson" style="text-decoration:none; text-align:center;">🏛️ Salir al Menú Principal</a>
+                  </div>
+                </div>
+              </div>
+            </div>
 
             <!-- AAA Post-Match Victory / K.O. Overlay -->
             <div class="t6-victory-overlay" id="t6-victory-overlay" style="display:none;">
@@ -1540,7 +1592,7 @@
     </div>
   </div>
 
-  <script src="webgl-viewer.js?v=10"></script>
-  <script src="app.js?v=10"></script>
+  <script src="webgl-viewer.js?v=13"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
